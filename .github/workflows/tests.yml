@@ -58,7 +58,7 @@ jobs:
           pip install ruff==0.17.8
       - name: Restore CUAD data built by the repo's scripts
         id: cuad
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             data/raw/CUAD_v1/CUAD_v1.json
@@ -67,7 +67,7 @@ jobs:
           key: cuad-built-${{ hashFiles('src/config.py', 'src/data.py', 'src/build_segments.py', 'src/labels.py', 'src/segment.py', 'data/processed/contracts.parquet', 'data/processed/splits.parquet') }}
       - name: Restore the CUAD v1 release zip
         if: steps.cuad.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: data/raw/CUAD_v1.zip
           key: cuad-v1-zip-88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e
