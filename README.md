@@ -69,7 +69,7 @@ tests/          pytest suite (CPU only, no downloads, no API calls)
 service/        FastAPI review service
 web/            static front end for the review service (deployed on Vercel)
 deploy/         Cloud Run and GKE deploy scripts, Kubernetes manifests
-scripts/        code review, service check, deployment parity check, clause definitions
+scripts/        code review, service check, deployment parity check, clause definitions, search indexer
 docs/           plan, results, labeling schema, saved plan reviews, images
 data/           processed outputs, predictions, evaluation JSON (raw data is not committed)
 models/         frozen model metadata and thresholds (weights are not committed)
@@ -108,6 +108,26 @@ uvicorn service.app:app --port 8000 --workers 1
 Open http://localhost:8000 to paste text or upload a PDF, or use the JSON API: `GET /models`, `POST /classify` (`text`, `model`, `operating_point`), `POST /classify/pdf` (multipart). Models: `baseline`, `transformer-tuned` and `fireworks-deepseek` (needs `FIREWORKS_API_KEY`; sends the text to Fireworks). Operating points: `balanced` (Rule B) and `high_recall`, tuned on validation, where it raises recall at a large precision cost (`docs/results.md`, Service).
 
 DeepSeek spend has its own ledger, capped at `SERVICE_LLM_CAP_USD` ($5 by default) and at the project's $150 total. A request is refused before any call if its worst case exceeds `SERVICE_REQUEST_CAP_USD` ($0.50 by default, about 65 windows of 10 segments); a retry after an unparsable reply can take one request to about twice that. Other settings: `SERVICE_MODELS`, `SERVICE_MAX_UPLOAD_MB`.
+
+## Searching contracts (optional)
+
+Full-text search across contracts, filtered by predicted clause type, with highlighted matches. It is off unless `SEARCH_URL` is set; every search endpoint then answers 503. A match is one segment: `q=indemnify&label=Uncapped Liability` finds segments flagged Uncapped Liability whose text mentions indemnify (stemmed, so "indemnifying" counts; quote a phrase to match it exactly), grouped by contract. Clause types are model predictions, not lawyer review, and a contract that is not returned is not cleared.
+
+```
+docker compose up -d elasticsearch                                   # local single node on 127.0.0.1:9200
+export SEARCH_URL=http://localhost:9200
+python -m scripts.search_index --model gemini --recreate             # val, test and shift contracts with their predictions
+uvicorn service.app:app --port 8000 --workers 1
+curl 'localhost:8000/search?q=indemnify&label=Uncapped%20Liability'
+docker compose down
+```
+
+The indexer needs `data/processed/segments.parquet` (rebuilt from the raw data with `src.build_segments`) and a model's saved held-out predictions; train contracts have none and are not indexed. Open http://localhost:8000/search/page for a minimal search form.
+
+- `GET /search`: `q` (words, `"a phrase"`, `-exclude`), repeatable `label`, `contract_type`, `source` (`cuad` or `review`), `model`, `split`; `page`, `size` (at most 50). Returns contracts with their best matching segments (`highlights` are HTML-escaped with `<mark>` tags), totals, and facet counts by clause type, contract type and source.
+- `GET /search/status`: whether search is on, reachable, and how many segments are indexed.
+- `POST /classify` with `"index": true` (and optional `title`, `contract_type`) also indexes the reviewed contract with its flags, as source `review`. This stores the contract text in Elasticsearch, so it is refused unless the server sets `SEARCH_INDEX_REVIEWS=1`.
+- Settings: `SEARCH_URL`, `SEARCH_INDEX` (default `clause-review-contracts`), `SEARCH_API_KEY` (for a secured cluster), `SEARCH_INDEX_REVIEWS` (default `0`).
 
 ## Deploying
 

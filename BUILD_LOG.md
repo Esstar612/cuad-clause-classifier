@@ -3257,3 +3257,43 @@ None.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Contract search (Elasticsearch)
+
+### What we built
+- `src/search.py`: index mapping and settings in code, document builders for CUAD contracts (predicted clauses, lawyer labels kept alongside) and for reviewed contracts, bulk indexing, and the search query (full text, clause-type and metadata filters, results grouped by contract with highlighted matches and facet counts).
+- `scripts/search_index.py`: indexes the val, test and shift contracts of one model's saved held-out predictions (`--model`, default `gemini`; `--recreate`).
+- Service: `GET /search`, `GET /search/status`, `GET /search/page` (minimal form), and an opt-in `"index": true` on `POST /classify` that indexes the reviewed contract with its flags.
+- `docker-compose.yml`: single-node Elasticsearch 9.2.4 on 127.0.0.1:9200, security off, for local use only.
+- `tests/test_search.py` (14 tests, client mocked) and `tests/test_search_integration.py` (4 tests, skipped unless `SEARCH_TEST_URL` points at a local Elasticsearch).
+- New dependency `elasticsearch>=9,<10`; lock file regenerated. New settings: `SEARCH_URL`, `SEARCH_INDEX`, `SEARCH_API_KEY`, `SEARCH_INDEX_REVIEWS`.
+
+### Decisions made
+- One document per segment, grouped by contract at query time (collapse on `contract_id`).
+  - Alternatives considered: one document per contract with clause types as a list.
+  - Why rejected: "an Uncapped Liability clause mentioning indemnify" needs the clause type and the words in the same segment; a contract-level document would match a contract that mentions indemnify anywhere and has the clause elsewhere.
+- CUAD contracts are indexed only from saved held-out predictions (val, test, shift), at the balanced operating point.
+  - Alternatives considered: scoring train contracts with a served model at index time.
+  - Why rejected: train predictions would be in-sample, and the indexer would need model weights; it reads only committed predictions and the local segments file.
+- Indexing a reviewed contract needs both `"index": true` on the request and `SEARCH_INDEX_REVIEWS=1` on the server.
+  - Alternatives considered: index every review when search is on.
+  - Why rejected: it stores contract text, and the public demo would let any visitor write to the index.
+- Text uses the English analyzer, with a standard-analyzer subfield for quoted phrases (`quote_field_suffix`); terms are ANDed.
+- Search is off when `SEARCH_URL` is unset, and an unreachable cluster gives 503 on search without affecting classification.
+
+### Numbers measured
+- Indexed 25,618 segments from 221 contracts (gemini, val/test/shift), about 3 seconds against a local single node.
+  - Command: `SEARCH_URL=http://localhost:9201 python -m scripts.search_index --model gemini --recreate`
+- Example queries on that index (contracts / segments): `q=indemnify`, label Uncapped Liability: 10 / 10; `q="most favored"`, label Most Favored Nation: 2 / 2; `q=terminate change of control`, label Change Of Control, type License: 3 / 3; label Non-Compete, split shift: 11 / 26.
+  - Command: `src.search.search` against the same index.
+- Tests: 277 passed, 47 skipped; integration 4 passed against Elasticsearch 9.2.4 in a container.
+  - Command: `pytest tests -q`; `SEARCH_TEST_URL=http://localhost:9201 pytest tests/test_search_integration.py -q`
+
+### Problems hit and how we solved them
+- Bulk indexing with a refresh per chunk took about 54 seconds for the full index; one refresh after the bulk load brought it to about 3.
+
+### Surprises in the data or results
+- Some CUAD segments start with EDGAR page furniture ("-22-", "Source: ... S-1/A"), which shows up in highlight fragments.
+
+### Resume-worthy
+Elasticsearch search across contracts by predicted clause type and full text, with highlighted matches, behind the review service.

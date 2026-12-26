@@ -30,6 +30,7 @@ dependencies = [
     "pytesseract",
     "pillow",
     "python-multipart",
+    "elasticsearch>=9,<10",
 ]
 
 [project.optional-dependencies]

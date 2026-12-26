@@ -9,15 +9,17 @@ from __future__ import annotations
 
 import html
 import json
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from elasticsearch import ApiError, TransportError
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from scipy.stats import percentileofscore
 
-from src import config
+from src import config, search
 from src.infer import DEEPSEEK, ServiceBudget, ServiceUpstream, load_predictors, records
 from src.pdf_text import PdfError, extract
 from src.segment import segment_text
@@ -38,6 +40,9 @@ class ClassifyRequest(BaseModel):
     text: str
     model: str
     operating_point: str = "balanced"
+    index: bool = False
+    title: str | None = None
+    contract_type: str | None = None
 
 
 def _model_info(name: str, predictor) -> dict:
@@ -67,8 +72,10 @@ def _oov(state: dict):
         return None
 
 
-def create_app(loader=load_predictors, models=None) -> FastAPI:
+def create_app(loader=load_predictors, models=None, search_client=None, search_env=None) -> FastAPI:
     state: dict = {}
+    search_env = os.environ if search_env is None else search_env
+    search_cfg = search.settings(search_env)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -76,6 +83,7 @@ def create_app(loader=load_predictors, models=None) -> FastAPI:
         if config.SERVICE_REQUIRE_ALL_MODELS and state["failed"]:
             raise RuntimeError(f"models failed to load: {state['failed']}")
         state["oov"] = _oov(state)
+        state["search"] = search_client or search.client_from_env(search_env)
         yield
 
     app = FastAPI(title="CUAD clause review", lifespan=lifespan)
@@ -141,9 +149,64 @@ def create_app(loader=load_predictors, models=None) -> FastAPI:
                 "unavailable": state["failed"], "operating_points": POINTS, "notices": list(NOTICES),
                 "limits": {"max_upload_mb": config.SERVICE_MAX_UPLOAD_MB, "max_text_chars": config.SERVICE_MAX_TEXT_CHARS}}
 
+    def search_client_or_503():
+        if state.get("search") is None:
+            raise HTTPException(503, "search is off: SEARCH_URL is unset")
+        return state["search"]
+
+    def run_search(**params) -> dict:
+        client = search_client_or_503()
+        try:
+            return search.search(client, search_cfg["index"], **params)
+        except (ApiError, TransportError) as e:
+            raise HTTPException(503, f"search unavailable: {type(e).__name__}") from e
+
     @app.post("/classify")
     def classify_text(req: ClassifyRequest):
-        return classify(req.text, req.model, req.operating_point)
+        if req.index and not search_cfg["index_reviews"]:
+            raise HTTPException(403, "indexing reviewed contracts is off: SEARCH_INDEX_REVIEWS is not 1")
+        if req.index:
+            search_client_or_503()
+        out = classify(req.text, req.model, req.operating_point)
+        if req.index:
+            try:
+                search.ensure_index(state["search"], search_cfg["index"])
+                n = search.index_docs(state["search"], search_cfg["index"],
+                                      search.review_docs(req.text, out, req.title, req.contract_type))
+            except (ApiError, TransportError, RuntimeError) as e:
+                raise HTTPException(503, f"search indexing failed: {type(e).__name__}") from e
+            out["search_index"] = {"contract_id": search.review_contract_id(req.text), "segments": n}
+        return out
+
+    @app.get("/search")
+    def search_contracts(q: str = "", label: list[str] = Query(default=[]),
+                         contract_type: list[str] = Query(default=[]), source: list[str] = Query(default=[]),
+                         model: list[str] = Query(default=[]), split: list[str] = Query(default=[]),
+                         page: int = Query(1, ge=1), size: int = Query(10, ge=1, le=search.MAX_PAGE_SIZE)):
+        return run_search(q=q, labels=label, contract_types=contract_type, sources=source, models=model,
+                          splits=split, page=page, size=size)
+
+    @app.get("/search/status")
+    def search_status():
+        client = state.get("search")
+        if client is None:
+            return {"enabled": False, "reason": "SEARCH_URL is unset"}
+        try:
+            count = client.count(index=search_cfg["index"])["count"]
+        except Exception as e:
+            return {"enabled": True, "reachable": False, "index": search_cfg["index"], "error": type(e).__name__}
+        return {"enabled": True, "reachable": True, "index": search_cfg["index"], "segments": count,
+                "index_reviews": search_cfg["index_reviews"]}
+
+    @app.get("/search/page", response_class=HTMLResponse)
+    def search_page(q: str = "", label: str = ""):
+        result = error = None
+        if q or label:
+            try:
+                result = run_search(q=q, labels=[label] if label else [])
+            except HTTPException as e:
+                error = f"{e.status_code}: {e.detail}"
+        return _search_page(q, label, result, error)
 
     @app.post("/classify/pdf")
     async def classify_pdf(file: UploadFile = File(...), model: str = Form(...),
@@ -169,6 +232,31 @@ def create_app(loader=load_predictors, models=None) -> FastAPI:
         return _page(state, text, result)
 
     return app
+
+
+def _search_page(q: str, label: str, result: dict | None, error: str | None) -> str:
+    e = html.escape
+    parts = ["<!doctype html><html><head><meta charset='utf-8'><title>Contract search</title><style>"
+             "body{font-family:system-ui,sans-serif;max-width:60rem;margin:1rem auto;padding:0 1rem}"
+             "mark{background:#ffe08a}.hit{border-left:4px solid #06c;padding:.3rem .6rem;margin:.4rem 0}"
+             ".labels{font-size:.85rem;font-weight:600;color:#034}</style></head><body><h1>Contract search</h1>",
+             '<form method="get" action="/search/page">'
+             f'<input name="q" value="{e(q)}" placeholder="Words or &quot;a phrase&quot;" size="40"> '
+             f'<input name="label" value="{e(label)}" placeholder="Clause type, e.g. Uncapped Liability" '
+             'size="32"> <button type="submit">Search</button></form>']
+    if error:
+        parts.append(f"<p>{e(error)}</p>")
+    if result is not None:
+        parts.append("<p>" + " ".join(e(n) for n in result["notices"]) + "</p>"
+                     f"<p>{result['total_contracts']} contracts, {result['total_segments']} matching segments.</p>")
+        for r in result["results"]:
+            parts.append(f"<h3>{e(r['title'] or r['contract_id'])}</h3>"
+                         f"<p>{e(r['contract_type'])}, {e(r['source'])}</p>")
+            for m in r["matches"]:
+                parts.append(f'<div class="hit"><div class="labels">{e(", ".join(m["labels"]) or "no clause flagged")}'
+                             "</div>" + " ... ".join(m["highlights"]) + "</div>")
+    parts.append("</body></html>")
+    return "".join(parts)
 
 
 def _page(state: dict, text: str | None = None, result: dict | None = None, error: str | None = None) -> str:
