@@ -43,7 +43,7 @@ class ClassifyRequest(BaseModel):
 def _model_info(name: str, predictor) -> dict:
     info = {"version": predictor.version, "operating_points": sorted(predictor.thresholds),
             "notes": predictor.notes}
-    path = config.EVAL_DIR / f"{name}.json"
+    path = config.EVAL_DIR / f"{predictor.eval_name or name}.json"
     if path.exists():
         scopes = json.loads(path.read_text())["scopes"]
         info["held_out"] = {scope: {m: scopes[scope][m]["point"] for m in ("macro_f1", "micro_f1")}

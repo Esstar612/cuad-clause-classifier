@@ -164,6 +164,11 @@ TUNED_RUNS = {"u-lr2e-5": {"pos_weight": False, "lr": 2e-5}, "u-lr5e-5": {"pos_w
               "w-lr2e-5": {"pos_weight": True, "lr": 2e-5}, "w-lr5e-5": {"pos_weight": True, "lr": 5e-5}}
 TUNED_SELECTION_TIE = 0.005
 
+# Int8 dynamic quantization of the tuned model (Step 6d): CPU benchmark settings, Cloud Run runs --cpu 2
+QUANTIZE_THREADS = 2
+QUANTIZE_BENCH_CONTRACTS = 20
+QUANTIZE_BENCH_PASSES = 3
+
 # Review service (Step 7). High-recall thresholds and extraction checks are validation-only.
 HIGH_RECALL_TARGET = 0.90            # per-label validation recall; never above the Rule B threshold
 PDF_MIN_PAGE_CHARS = 20              # a page with less extracted text goes to OCR
@@ -183,7 +188,8 @@ def service_settings(env=os.environ) -> dict:
             "max_upload_mb": float(env.get("SERVICE_MAX_UPLOAD_MB", "20")),
             "max_text_chars": int(env.get("SERVICE_MAX_TEXT_CHARS", "1000000")),
             "cors_origins": tuple(o.strip() for o in env.get("SERVICE_CORS_ORIGINS", "").split(",") if o.strip()),
-            "require_all_models": env.get("SERVICE_REQUIRE_ALL_MODELS", "0") == "1"}
+            "require_all_models": env.get("SERVICE_REQUIRE_ALL_MODELS", "0") == "1",
+            "tuned_precision": env.get("SERVICE_TUNED_PRECISION", "fp32")}
 
 
 _SERVICE = service_settings()
@@ -194,6 +200,7 @@ SERVICE_MAX_UPLOAD_MB = _SERVICE["max_upload_mb"]
 SERVICE_MAX_TEXT_CHARS = _SERVICE["max_text_chars"]
 SERVICE_CORS_ORIGINS = _SERVICE["cors_origins"]
 SERVICE_REQUIRE_ALL_MODELS = _SERVICE["require_all_models"]   # on in the deployed image: a failed model fails startup
+SERVICE_TUNED_PRECISION = _SERVICE["tuned_precision"]
 
 # Deployment (Step 8)
 DEPLOY_PARITY_CONTRACTS = 20         # validation contracts sent to the deployed service

@@ -3257,3 +3257,43 @@ None.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Step 6d, int8 quantized tuned legal-BERT pre-registered and code placed (before any int8 output)
+
+### What we built
+- `src/quantize.py`: PyTorch dynamic int8 quantization (`torch.ao.quantization.quantize_dynamic`, `qint8`) of every `nn.Linear` in the selected 6c model (`w-lr2e-5/epoch-4`), applied at load time to the frozen fp32 weights. Embeddings and layer norms stay fp32. Commands: `predict` (validation, test and shift, once), `bench` (latency, size, memory), `profile` (torch.profiler on one validation contract).
+- `src/transformer.py`: `predict_proba` takes an optional device, so the quantized model runs on CPU on a machine that has MPS.
+- `SERVICE_TUNED_PRECISION` (`fp32` default, `int8`): the service serves the int8 model under the same name `transformer-tuned`, with version `<fp32 version>|int8-dynamic`, the fp32 Rule B and high-recall thresholds, and the held-out figures of `data/eval/transformer-tuned-int8.json` in `/models`.
+- `tests/test_quantize.py`.
+
+### Decisions made
+- No new trained artifact and nothing retuned: the int8 model reuses the fp32 Rule B and high-recall thresholds, so any difference is the quantization alone.
+  - Alternatives considered: retuning Rule B thresholds on validation for the int8 model; saving the quantized weights as a second artifact.
+  - Why rejected: retuning mixes a threshold change into the comparison; a second artifact adds a file to version and ship, while quantizing at load takes seconds and is deterministic from the frozen weights.
+- Dynamic quantization only, no ONNX Runtime.
+  - Alternatives considered: ONNX export with ONNX Runtime int8; static quantization with a calibration set.
+  - Why rejected: ONNX Runtime is a new dependency and a second inference path to keep in parity with the evaluated one; static quantization needs calibration data and per-layer observers for a first measurement.
+- Engine: the best available of `x86`, `fbgemm`, `qnnpack`. This machine (Darwin arm64, torch 2.14) offers only `qnnpack`; Cloud Run (x86) would use `x86`. The kernels differ, so every int8 number here holds for `qnnpack` on this machine, and the Step 8 parity check must pass on an int8 image before it is served.
+- `torch.ao.quantization` prints a deprecation notice (migration to torchao) in torch 2.14; it is used as is, since torchao is not a declared dependency.
+
+### Pre-registered rules (fixed before any int8 prediction, latency or size number exists)
+- Runs: `python -m src.quantize predict` once, on validation, test and shift, CPU, default threads. The fp32 reference is the saved 6c prediction files (computed on MPS); the run also prints flag agreement against them per split.
+- Evaluation: `python -m src.evaluate model transformer-tuned-int8` and `python -m src.evaluate compare transformer-tuned-int8 transformer-tuned` (paired, secondary rows, 95% intervals).
+- Criterion A, accuracy: on each of test Rule A macro-F1, test Rule A micro-F1, shift Rule C macro-F1 and shift Rule C micro-F1, int8 minus fp32 has a point difference of at least -0.010 and a 95% paired lower bound of at least -0.020.
+- Criterion B, speed: on 20 validation contracts drawn with the project seed, 2 CPU threads (Cloud Run runs `--cpu 2`), tokenization included, models loaded and warmed, 3 passes with fp32 and int8 interleaved per contract: int8 median per-document latency at most fp32's divided by 1.5.
+- Criterion C, size (reported, not a gate): serialized int8 state dict against fp32.
+- Criterion D, memory (reported, not a gate): resident memory after load and after scoring the 20 contracts, each precision in a fresh process.
+- Decision rule: the int8 model is recommended for serving if A and B both pass. The default stays `fp32` in this step either way; switching the deployed default needs the Step 8 parity check on Cloud Run.
+- Profiler (descriptive): self CPU time by operator group on the median-length contract of the 20, fp32 and int8.
+
+### Numbers measured
+None yet.
+
+### Problems hit and how we solved them
+None yet.
+
+### Surprises in the data or results
+None yet.
+
+### Resume-worthy
+none
