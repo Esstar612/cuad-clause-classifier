@@ -1033,6 +1033,79 @@ Failing labels on validation (F1 below 0.30 or zero recall): Claude: Competitive
 
 - Both LLMs confuse Cap On Liability with Uncapped Liability and Exclusivity with Minimum Commitment; Gemini over-predicts Affiliate License on license clauses. Most false negatives are segments where the model listed no label at all: 437 of 599 for Claude (73%) and 358 of 514 for Gemini (70%), summed over all 33 labels.
 
+### Fine-tuned transformer (6a), tuned successor (6c) and DeepSeek (6b), validation only (Rule B thresholds, post-hoc, 2026-12-26)
+Source: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`, from the saved validation predictions and the `error_analysis_val` field of `data/eval/{transformer,transformer-tuned,fireworks-deepseek}.json` (`python -m src.evaluate model <name>`). No model was loaded or rerun and no API call was made. The script stops if a recorded confused pair differs from the saved predictions. Post-hoc: written after every held-out run, so it changes no model. Test errors are not examined.
+
+> Contamination caveat (DeepSeek): CUAD has been public since 2021, so DeepSeek may have seen these contracts and labels in training (docs/plan.md, Limitations).
+
+Error totals on validation, all 33 labels, with the three earlier analyses for comparison:
+
+| Model | False positives | On segments with no true label | False negatives | Segment predicted nothing | Failing labels |
+|---|---|---|---|---|---|
+| Baseline | 515 | 331 (64%) | 691 | 575 (83%) | 4 |
+| Claude | 445 | 332 (75%) | 599 | 437 (73%) | 3 |
+| Gemini | 464 | 365 (79%) | 514 | 358 (70%) | 1 |
+| Transformer (6a) | 933 | 244 (26%) | 714 | 526 (74%) | 11 |
+| Transformer-tuned (6c) | 518 | 297 (57%) | 577 | 422 (73%) | 2 |
+| DeepSeek (6b) | 544 | 434 (80%) | 562 | 394 (70%) | 2 |
+
+Top confused pairs (segment truly labeled A, also predicted B, B wrong): the top 8 of each of the three models, counted for all six:
+
+| True label | Also predicted (wrong) | Baseline | Claude | Gemini | 6a | 6c | DeepSeek |
+|---|---|---|---|---|---|---|---|
+| License Grant | Exclusivity | 24 | 3 | 1 | 47 | 2 | 1 |
+| License Grant | Irrevocable Or Perpetual License | 9 | 1 | 1 | 39 | 4 | 2 |
+| Expiration Date | Change Of Control | 1 | 0 | 0 | 35 | 0 | 0 |
+| Non-Transferable License | Irrevocable Or Perpetual License | 4 | 0 | 0 | 27 | 4 | 0 |
+| Expiration Date | Competitive Restriction Exception | 0 | 0 | 0 | 26 | 0 | 0 |
+| Non-Transferable License | Exclusivity | 10 | 0 | 0 | 25 | 0 | 0 |
+| Renewal Term | Competitive Restriction Exception | 0 | 0 | 0 | 25 | 0 | 0 |
+| Renewal Term | Change Of Control | 0 | 0 | 0 | 23 | 0 | 0 |
+| License Grant | Affiliate License | 13 | 3 | 11 | 13 | 48 | 9 |
+| Non-Transferable License | Affiliate License | 4 | 2 | 7 | 10 | 33 | 7 |
+| Irrevocable Or Perpetual License | Affiliate License | 6 | 3 | 9 | 10 | 27 | 8 |
+| License Grant | Non-Transferable License | 6 | 1 | 1 | 21 | 27 | 1 |
+| Non-Compete | Competitive Restriction Exception | 2 | 0 | 1 | 15 | 20 | 2 |
+| Irrevocable Or Perpetual License | Non-Transferable License | 2 | 1 | 1 | 13 | 15 | 1 |
+| Affiliate License | Non-Transferable License | 1 | 2 | 0 | 8 | 14 | 0 |
+| Exclusivity | Non-Transferable License | 2 | 0 | 0 | 11 | 10 | 0 |
+| Cap On Liability | Uncapped Liability | 4 | 7 | 8 | 18 | 9 | 8 |
+| Expiration Date | Renewal Term | 8 | 4 | 4 | 5 | 5 | 6 |
+| Expiration Date | Termination For Convenience | 8 | 5 | 2 | 3 | 3 | 5 |
+| Non-Compete | Exclusivity | 5 | 4 | 5 | 9 | 3 | 5 |
+| License Grant | Non-Compete | 0 | 3 | 0 | 0 | 0 | 4 |
+
+Labels with the most false negatives on validation (segments where the model predicted nothing at all in parentheses):
+
+| Transformer (6a) | Transformer-tuned (6c) | DeepSeek (6b) |
+|---|---|---|
+| License Grant: 69 (60) | License Grant: 59 (49) | License Grant: 61 (47) |
+| Post-Termination Services: 61 (45) | Exclusivity: 58 (38) | Post-Termination Services: 59 (40) |
+| Exclusivity: 51 (39) | Post-Termination Services: 46 (36) | Exclusivity: 44 (28) |
+| Rofr/Rofo/Rofn: 44 (38) | Minimum Commitment: 32 (27) | Cap On Liability: 37 (33) |
+| Revenue/Profit Sharing: 39 (32) | Rofr/Rofo/Rofn: 30 (23) | Rofr/Rofo/Rofn: 34 (32) |
+
+Failing labels on validation (F1 below 0.30 or zero recall):
+- Transformer (6a), 11: Change Of Control, Competitive Restriction Exception, Covenant Not To Sue, Joint Ip Ownership, Liquidated Damages, Most Favored Nation, No-Solicit Of Customers, Non-Disparagement, Post-Termination Services, Third Party Beneficiary, Volume Restriction. Four have zero true positives: Third Party Beneficiary (15 predicted, 8 true), Non-Disparagement (29, 9), No-Solicit Of Customers (16, 2), Most Favored Nation (20, 5).
+- Transformer-tuned (6c), 2: Competitive Restriction Exception (F1 0.277; 50 false positives, 23 false negatives), No-Solicit Of Customers (2 true segments, 0 found).
+- DeepSeek (6b), 2: Volume Restriction (F1 0.216), Post-Termination Services (F1 0.267; 51 false positives, 59 false negatives).
+
+Worked examples (seeded samples saved by `src.evaluate`, text shortened):
+- 6a, Competitive Restriction Exception, false positive (56_125, p=0.042): a plain term clause ("11.1 Term. The term of this Agreement will commence on the Effective Date and continue for a period of three (3) years...") truly labeled Expiration Date only, flagged with 8 labels, including Change Of Control, Liquidated Damages, Most Favored Nation and Non-Disparagement.
+- 6a, Change Of Control, false positive (34_204, p=0.087): a one-line heading, "7.3 Termination by Antares. This Agreement may be terminated in its entirety by Antares upon Antares' prior written notice to AMAG:", with no true label.
+- 6a, Covenant Not To Sue, false negative (17_34, p=0.029): "Diplomat agrees that it will not at any time during the term of this Agreement or thereafter attack (i) KI, Inc.'s title to..." predicted nothing.
+- 6c, Competitive Restriction Exception, false positive (11_107, p=0.619): a confidentiality-driven restriction on the distributor ("it will be impossible to segregate Airspan's knowledge...") with no true label, flagged with Non-Compete.
+- 6c, No-Solicit Of Customers, false positive (53_114, p=0.873): "...compete with the business of the Company... by soliciting or endeavouring to solicit or entice the business or custom of any Restricted..." truly labeled Non-Compete only. A possible Non-Compete and No-Solicit Of Customers overlap case; not relabeled and not added to `docs/labeling_schema.md` without review.
+- DeepSeek, Post-Termination Services, false negative (15_118, p=0.000): a five-year reporting obligation running from fiscal-year end ("the Company will furnish to the Agent...") was not listed; the false positive (34_215, p=0.800) is a post-termination rights clause ("following any expiration or termination of this Agreement, all rights and licenses granted to AMAG...") with no true label.
+- DeepSeek, Volume Restriction, false positive (71_19, p=0.600): a rolling forecast of "maximum monthly unit volume" with no true label; the false negative (17_29, p=0.000) caps sales videos at "up to one (1)... per License Year".
+
+What the three analyses add to the earlier three:
+- The 6a transformer's errors differ in kind from every other model's. It has the most false positives (933), and only 26% of them fall on segments with no true label, against 57% to 80% for the other five. Its false positives sit on segments that already carry a label, mostly term and renewal clauses (Expiration Date, Renewal Term, Termination For Convenience) also flagged Change Of Control, Competitive Restriction Exception, Non-Disparagement or Liquidated Damages. Its Rule B thresholds are low (median 0.190 over 33 labels; 0.020 to 0.070 on those four), so a segment whose rare-label probabilities all rise slightly is flagged several times. This matches the 6a test finding that its recall exceeds its precision (Overall precision and recall).
+- The tuned successor (6c) removes that pattern: none of the eight 6a term and renewal pairs exceeds 4 segments, and its median threshold is 0.750. What remains is confusion inside the license family: Affiliate License and Non-Transferable License over-predicted on License Grant, Irrevocable Or Perpetual License and each other (48, 33, 27, 27, 15 and 14 segments). Gemini shows the same Affiliate License pattern at lower counts (11, 7, 9); the 6c pos_weight loss is one possible cause, not tested here.
+- DeepSeek, run with Gemini's frozen v3 prompt, has Gemini's error profile: 80% of its false positives on segments with no true label (Gemini 79%), 70% of its false negatives on segments where it listed nothing (Gemini 70%), the same Affiliate License pairs (9, 7, 8 against 11, 7, 9) and the same weakest label, Post-Termination Services.
+- Shared by all six: License Grant, Exclusivity and Post-Termination Services are among the most missed labels for every model; Cap On Liability against Uncapped Liability and Expiration Date against Renewal Term appear for every model; most false negatives (70% to 83%) are segments where the model predicted no label at all.
+- Rule B thresholds were tuned on this validation set, so these error counts are in-sample for the thresholds, as in the earlier analyses.
+
 ## Appendix: all paired differences (Step 4b)
 Primary rows carry claims only through the adjusted interval in "Model comparisons"; the rest are secondary (unadjusted 95%, reported, no claims). Source: `python -m src.report | tee data/processed/results_tables.md`, generated from `data/eval/{baseline,claude,gemini}.json` (`python -m src.evaluate model <name>`).
 

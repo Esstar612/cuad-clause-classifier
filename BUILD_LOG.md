@@ -3297,3 +3297,38 @@ None yet.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Step 4c, validation error analysis for the 6a transformer, the 6c successor and DeepSeek (post-hoc, from saved predictions)
+
+### What we built
+- `scripts/error_analysis.py`: error totals (false positives split by whether the segment has any true label; false negatives split by whether the model predicted nothing), confused pairs counted for all six models, per-label validation precision, recall and F1, Rule B thresholds, and worked examples from the seeded samples `src.evaluate` saved. It stops if a recorded confused pair differs from the saved predictions.
+- `docs/results.md`: the error analysis section for the three models without one, with a six-model comparison. `docs/plan.md`: 4c.
+- `tests/test_error_analysis.py`.
+
+### Decisions made
+- Built from the saved validation predictions and `error_analysis_val` in `data/eval/*.json`, with no model loaded and no API call; the DeepSeek predictions were complete, so nothing had to be regenerated.
+  - Alternatives considered: rerunning `src.evaluate model NAME`, which rewrites `data/eval/NAME.json`.
+  - Why rejected: the recorded files already hold the validation error analysis; rewriting them would change committed evaluation outputs for no new information.
+- Validation only, as in Step 4a; test errors are not examined.
+
+### Numbers measured
+- Error totals on validation (false positives, share on segments with no true label; false negatives, share where the model predicted nothing; failing labels):
+  - transformer (6a): 933, 0.262; 714, 0.737; 11.
+  - transformer-tuned (6c): 518, 0.573; 577, 0.731; 2.
+  - fireworks-deepseek (6b): 544, 0.798; 562, 0.701; 2.
+  - baseline 515, 0.643; 691, 0.832; 4. claude 445, 0.746; 599, 0.730; 3. gemini 464, 0.787; 514, 0.696; 1.
+- Rule B threshold median: 6a 0.190, 6c 0.750, DeepSeek 0.500.
+- Largest confused pairs: 6a License Grant also predicted Exclusivity 47, Expiration Date also predicted Change Of Control 35; 6c License Grant also predicted Affiliate License 48, Non-Transferable License also predicted Affiliate License 33; DeepSeek License Grant also predicted Affiliate License 9, Cap On Liability also predicted Uncapped Liability 8.
+  - Command: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`
+  - File: `data/processed/error_analysis.txt`
+
+### Problems hit and how we solved them
+None.
+
+### Surprises in the data or results
+- The 6a transformer's false positives are mostly on segments that already carry a label (74%), unlike every other model (20% to 43%): term and renewal clauses also flagged with rare labels whose Rule B thresholds are 0.020 to 0.070. One validation term clause carries 8 predicted labels against 1 true.
+- DeepSeek on Gemini's frozen prompt reproduces Gemini's error profile almost exactly (false positives on unlabeled segments 0.798 against 0.787; false negatives with no prediction 0.701 against 0.696).
+- One 6c false positive (53_114, No-Solicit Of Customers on a clause about soliciting a company's customers, labeled Non-Compete only) may be a label-overlap case; it is not relabeled and not added to `docs/labeling_schema.md` without review.
+
+### Resume-worthy
+none
