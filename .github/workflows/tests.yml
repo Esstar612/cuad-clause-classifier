@@ -34,9 +34,16 @@ jobs:
     env:
       PYTHONPATH: ${{ github.workspace }}
       PREDLOG_TEST_DATABASE_URL: postgresql://predlog:predlog@localhost:5432/predlog_test
+      SEARCH_TEST_URL: http://localhost:9200
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
     steps:
+      - name: Start Elasticsearch
+        run: >-
+          docker run -d --name es -p 9200:9200
+          -e discovery.type=single-node -e xpack.security.enabled=false
+          -e ES_JAVA_OPTS="-Xms512m -Xmx512m"
+          docker.elastic.co/elasticsearch/elasticsearch:9.2.8
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -49,6 +56,34 @@ jobs:
           pip install --only-binary=:all: "$(grep '^torch==' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
           pip install --only-binary=:all: -r requirements.txt
           pip install ruff==0.17.8
+      - name: Restore CUAD data built by the repo's scripts
+        id: cuad
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/CUAD_v1/CUAD_v1.json
+            data/processed/segments.parquet
+            data/processed/spans.parquet
+          key: cuad-built-${{ hashFiles('src/config.py', 'src/data.py', 'src/build_segments.py', 'src/labels.py', 'src/segment.py', 'data/processed/contracts.parquet', 'data/processed/splits.parquet') }}
+      - name: Restore the CUAD v1 release zip
+        if: steps.cuad.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/raw/CUAD_v1.zip
+          key: cuad-v1-zip-88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e
+      - name: Download CUAD v1 from Zenodo and rebuild spans and segments
+        if: steps.cuad.outputs.cache-hit != 'true'
+        run: |
+          [ -f data/raw/CUAD_v1.zip ] || curl -fsSL --retry 3 -o data/raw/CUAD_v1.zip "$(python -c 'from src import config; print(config.CUAD_ZIP_URL)')"
+          echo "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e  data/raw/CUAD_v1.zip" | sha256sum -c -
+          unzip -q -o data/raw/CUAD_v1.zip -d data/raw
+          python -m src.data > /dev/null
+          git diff --exit-code --stat -- data/processed/contracts.parquet || python -c "import hashlib, pandas as pd; print('contracts', hashlib.sha256(pd.read_parquet('data/processed/contracts.parquet').to_json(orient='records').encode()).hexdigest())"
+          git checkout -- data/processed/contracts.parquet
+          python -m src.build_segments > /dev/null
+          python -c "import hashlib, pandas as pd; [print(f, hashlib.sha256(pd.read_parquet(f'data/processed/{f}.parquet').to_json(orient='records').encode()).hexdigest()) for f in ('segments', 'spans')]"
+      - name: Wait for Elasticsearch
+        run: timeout 120 bash -c 'until curl -fs localhost:9200/_cluster/health?wait_for_status=yellow; do sleep 2; done'
       - name: Ruff (pyflakes)
         run: ruff check --select F .
       - name: Pytest
