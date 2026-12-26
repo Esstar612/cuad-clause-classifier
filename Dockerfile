@@ -17,6 +17,9 @@ COPY service/ service/
 # Owned by the service user: safetensors writes weights as owner-only (0600), which root ownership would make unreadable.
 COPY --chown=app:app models/ models/
 COPY data/eval/ data/eval/
+COPY data/raw/CUAD_v1/CUAD_v1.json data/raw/CUAD_v1/
+COPY data/processed/segments.parquet data/processed/spans.parquet data/processed/contracts.parquet data/processed/
+RUN mkdir -p data/llm_cache && chown app:app data/llm_cache
 USER app
 ENV HOME=/home/app \
     PYTHONPATH=/app \

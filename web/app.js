@@ -12,6 +12,7 @@ const MODELS = {
   "transformer-tuned": { name: "Tuned legal-BERT", desc: "Fine-tuned transformer. The stronger local model." },
   "baseline": { name: "Baseline", desc: "TF-IDF and logistic regression. Fast and simple." },
   "fireworks-deepseek": { name: "DeepSeek V4.1 Flash", desc: "Open-weights LLM on Fireworks. Sends the text to Fireworks." },
+  "gemini": { name: "Gemini 3.8 Flash", desc: "LLM on Google. Sends the text to Google." },
 };
 const POINT_NAMES = { balanced: "Balanced", high_recall: "High recall" };
 const POINT_DESC = {

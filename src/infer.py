@@ -11,6 +11,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
@@ -87,11 +88,11 @@ def artifacts(name: str) -> Artifacts:
         check_recipe(run, run["run"])
         return Artifacts(selected["model_version"], json.loads((d / "labels.json").read_text())["label_order"],
                          json.loads((d / "thresholds.json").read_text()), d)
-    if name == DEEPSEEK:
+    if name in config.LLM_MODELS:
         from src.llm import run as R
-        frozen = R.load_frozen(DEEPSEEK)
-        rule_b = json.loads((R.model_dir(DEEPSEEK) / "thresholds.json").read_text())
-        return Artifacts(R._version_tag(DEEPSEEK, frozen["version"], [frozen["model_id"]], rule_b),
+        frozen = R.load_frozen(name)
+        rule_b = json.loads((R.model_dir(name) / "thresholds.json").read_text())
+        return Artifacts(R._version_tag(name, frozen["version"], [frozen["model_id"]], rule_b),
                          R._label_order_cached(), rule_b)
     raise KeyError(f"unknown model {name}")
 
@@ -157,7 +158,12 @@ def service_ledger():
     return Ledger(config.SERVICE_LEDGER, cap_usd=min(config.SERVICE_LLM_CAP_USD, config.LLM_BUDGET_USD - research))
 
 
-def _deepseek_scores(texts, frozen, label_order, ledger, classifier, request_cap=None):
+@lru_cache(maxsize=1)
+def shared_service_ledger():
+    return service_ledger()
+
+
+def _deepseek_scores(texts, frozen, label_order, ledger, classifier, request_cap=None, model_key=DEEPSEEK):
     from src.llm import run as R
     from src.llm.clients import worst_case_cost
     from src.llm.windows import build_calls
@@ -174,7 +180,7 @@ def _deepseek_scores(texts, frozen, label_order, ledger, classifier, request_cap
     if worst > left:
         raise ServiceBudget(f"document needs up to ${worst:.2f} at worst case; ${left:.2f} of the service budget is left")
     spent_before = ledger.run_spent
-    result = R.run_calls(DEEPSEEK, calls, frozen["version"], "service", label_order,
+    result = R.run_calls(model_key, calls, frozen["version"], "service", label_order,
                          classifier=classifier, ledger=ledger)
     if result.stopped:
         raise ServiceBudget(result.stopped)
@@ -195,25 +201,39 @@ def _deepseek_scores(texts, frozen, label_order, ledger, classifier, request_cap
     return proba, unscored, ledger.run_spent - spent_before  # cache hits cost nothing
 
 
-def _deepseek(ledger=None, classifier=None) -> Predictor:
+PROVIDER_KEYS = {"fireworks": ("FIREWORKS_API_KEY", "Fireworks"), "google": ("GEMINI_API_KEY", "Google"),
+                 "anthropic": ("ANTHROPIC_API_KEY", "Anthropic")}
+
+
+def llm_predictor(model_key: str, ledger=None, classifier=None) -> Predictor:
     from dotenv import load_dotenv
 
     from src.llm import run as R
     from src.llm.clients import make_classifier
+    from src.llm.prompt import version_spec
     load_dotenv()
-    if classifier is None and not os.environ.get("FIREWORKS_API_KEY"):
-        raise RuntimeError("FIREWORKS_API_KEY is not set")
-    art = artifacts(DEEPSEEK)
-    frozen = R.load_frozen(DEEPSEEK)
-    classifier = classifier or make_classifier(DEEPSEEK)
-    ledger = ledger or service_ledger()
+    key_var, provider = PROVIDER_KEYS[config.LLM_MODELS[model_key]["provider"]]
+    if classifier is None and not os.environ.get(key_var):
+        raise RuntimeError(f"{key_var} is not set")
+    art = artifacts(model_key)
+    frozen = R.load_frozen(model_key)
+    if version_spec(frozen["version"]).get("retrieval"):
+        from src.llm.retrieval import train_index
+        train_index()
+    classifier = classifier or make_classifier(model_key)
+    ledger = ledger or shared_service_ledger()
 
     def score(texts):
         t0 = time.perf_counter()
-        proba, unscored, cost = _deepseek_scores(texts, frozen, art.label_order, ledger, classifier)
+        proba, unscored, cost = _deepseek_scores(texts, frozen, art.label_order, ledger, classifier,
+                                                 model_key=model_key)
         return Scored(proba, unscored, 1000 * (time.perf_counter() - t0) / max(len(texts), 1), cost)
 
-    return _predictor(DEEPSEEK, art, score, data="document text is sent to Fireworks")
+    return _predictor(model_key, art, score, data=f"document text is sent to {provider}")
+
+
+def _deepseek(ledger=None, classifier=None) -> Predictor:
+    return llm_predictor(DEEPSEEK, ledger, classifier)
 
 
 LOADERS = {"baseline": _baseline, config.TUNED_MODEL_NAME: _transformer_tuned, DEEPSEEK: _deepseek}

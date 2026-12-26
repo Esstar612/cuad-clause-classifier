@@ -93,16 +93,13 @@ DRIFT_PRIMARY_SETS = ("shift:Franchise", "shift:Transportation")
 # Human-readable split file (tracked in git)
 SPLITS_CSV = DATA_DIR / "splits" / "contract_splits.csv"
 
-# LLM classifiers (Step 3). Prices are USD per 1M tokens. Gemini prices are the paid tier,
-# Standard, confirmed by the user on ai.google.dev/gemini-api/docs/pricing (page dated
-# 2026-09-24). They hold through 2026-12-31 and double on 2027-01-01 (1.50 / 7.50 / 0.15):
-# any Gemini run after 2026 needs these updated.
+# Prices are USD per 1M tokens; Gemini's are the paid Standard tier from 2027-01-01 (0.75 / 3.75 / 0.075 before).
 LLM_MODELS = {
     "claude": {"provider": "anthropic", "model_id": "claude-sonnet-5",
                "price_in": 2.00, "price_out": 10.00, "price_cache_read": 0.20,
                "price_cache_write": 2.50, "effort": "low", "max_tokens": 8000},
     "gemini": {"provider": "google", "model_id": "gemini-3.8-flash",
-               "price_in": 0.75, "price_out": 3.75, "price_cache_read": 0.075,
+               "price_in": 1.50, "price_out": 7.50, "price_cache_read": 0.15,
                "price_cache_write": 0.0, "thinking_level": "low", "max_tokens": 8000},
     # Step 6b: Fireworks serverless Standard tier (model page, 2026-09-29)
     "fireworks-deepseek": {"provider": "fireworks", "model_id": "accounts/fireworks/models/deepseek-v4p1-flash",
@@ -179,6 +176,9 @@ SERVICE_DIR = MODELS_DIR / "service"
 SERVICE_LEDGER = LLM_CACHE_DIR / "service_ledger.jsonl"   # separate from the research ledger
 
 
+SERVICE_MODES = ("local", "shadow", "llm")
+
+
 def service_settings(env=os.environ) -> dict:
     """Deployment settings (Step 8 sets them through the environment)."""
     models = env.get("SERVICE_MODELS", "baseline,transformer-tuned,fireworks-deepseek")
@@ -189,7 +189,21 @@ def service_settings(env=os.environ) -> dict:
             "max_text_chars": int(env.get("SERVICE_MAX_TEXT_CHARS", "1000000")),
             "cors_origins": tuple(o.strip() for o in env.get("SERVICE_CORS_ORIGINS", "").split(",") if o.strip()),
             "require_all_models": env.get("SERVICE_REQUIRE_ALL_MODELS", "0") == "1",
-            "tuned_precision": env.get("SERVICE_TUNED_PRECISION", "fp32")}
+            "tuned_precision": env.get("SERVICE_TUNED_PRECISION", "fp32"),
+            "mode": _choice(env.get("SERVICE_MODE", "local"), SERVICE_MODES, "SERVICE_MODE"),
+            "primary_model": env.get("SERVICE_PRIMARY_MODEL", TUNED_MODEL_NAME),
+            "llm_model": env.get("SERVICE_LLM_MODEL", "gemini"),
+            "llm_timeout_s": float(env.get("SERVICE_LLM_TIMEOUT_S", "60")),
+            "llm_concurrency": int(env.get("SERVICE_LLM_CONCURRENCY", "2")),
+            "database_url": env.get("DATABASE_URL", "").strip() or None,
+            "predlog_store_text": env.get("PREDLOG_STORE_TEXT", "0") == "1",
+            "predlog_queue_size": int(env.get("PREDLOG_QUEUE_SIZE", "1000"))}
+
+
+def _choice(value: str, allowed: tuple[str, ...], name: str) -> str:
+    if value not in allowed:
+        raise ValueError(f"{name}={value!r}: expected one of {', '.join(allowed)}")
+    return value
 
 
 _SERVICE = service_settings()
@@ -201,6 +215,14 @@ SERVICE_MAX_TEXT_CHARS = _SERVICE["max_text_chars"]
 SERVICE_CORS_ORIGINS = _SERVICE["cors_origins"]
 SERVICE_REQUIRE_ALL_MODELS = _SERVICE["require_all_models"]   # on in the deployed image: a failed model fails startup
 SERVICE_TUNED_PRECISION = _SERVICE["tuned_precision"]
+SERVICE_MODE = _SERVICE["mode"]
+SERVICE_PRIMARY_MODEL = _SERVICE["primary_model"]
+SERVICE_LLM_MODEL = _SERVICE["llm_model"]
+SERVICE_LLM_TIMEOUT_S = _SERVICE["llm_timeout_s"]
+SERVICE_LLM_CONCURRENCY = _SERVICE["llm_concurrency"]
+DATABASE_URL = _SERVICE["database_url"]
+PREDLOG_STORE_TEXT = _SERVICE["predlog_store_text"]
+PREDLOG_QUEUE_SIZE = _SERVICE["predlog_queue_size"]
 
 # Deployment (Step 8)
 DEPLOY_PARITY_CONTRACTS = 20         # validation contracts sent to the deployed service

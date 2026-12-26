@@ -110,6 +110,24 @@ Open http://localhost:8000 to paste text or upload a PDF, or use the JSON API: `
 
 DeepSeek spend has its own ledger, capped at `SERVICE_LLM_CAP_USD` ($5 by default) and at the project's $150 total. A request is refused before any call if its worst case exceeds `SERVICE_REQUEST_CAP_USD` ($0.50 by default, about 65 windows of 10 segments); a retry after an unparsable reply can take one request to about twice that. Other settings: `SERVICE_MODELS`, `SERVICE_MAX_UPLOAD_MB`.
 
+### Prediction log and LLM serving modes
+
+With `DATABASE_URL` set (any PostgreSQL), every review request is logged in the background: request id, time, endpoint, mode, model and version, operating point, the SHA-256 and length of the input, HTTP status, latency, input vocabulary percentile, and for each model run its status, latency, cost and every flagged clause (label, score, span). Contract text is not stored unless `PREDLOG_STORE_TEXT=1`. Writes go through a bounded queue on one thread: a database outage drops log records (counted in `GET /health`) and never fails a prediction. Without `DATABASE_URL` nothing is logged. The schema (`src/predlog_schema.sql`) is applied on first connection, or with `python -m src.predlog init`.
+
+`SERVICE_MODE` decides what requests for `SERVICE_PRIMARY_MODEL` (`transformer-tuned` by default) get:
+
+- `local` (default): the local model, as before.
+- `shadow`: the local model answers; `SERVICE_LLM_MODEL` (`gemini` by default: test micro-F1 0.7506 against 0.6886 for the tuned legal-BERT, Rule A, `data/eval/`) runs the same document in the background, with its frozen prompt, batch size and Rule B thresholds, and its predictions are logged next to the local ones. Needs `DATABASE_URL`, `GEMINI_API_KEY`, and spends against `SERVICE_LLM_CAP_USD`.
+- `llm`: the LLM answers. On no answer within `SERVICE_LLM_TIMEOUT_S` (60 s by default), an error, the spend cap, a missing operating point, or any segment without a parsable answer, the local model answers instead; the response carries `fallback` and the log records the failed attempt. At most `SERVICE_LLM_CONCURRENCY` (2) LLM calls run at once; past that, requests fall back.
+
+Reports, run locally with `DATABASE_URL` pointing at the log:
+
+```
+python -m scripts.predlog_report --days 7        # volume, latency percentiles, label rates, drift against validation
+python -m scripts.shadow_agreement --days 30     # shadow outcomes, latency, cost, agreement per label (kappa)
+```
+
+The drift table compares each label's live flag rate with the same model version's validation predictions at Rule B and marks |z| >= 3; validation uses CUAD's segments, so a change in segment length alone can move it.
 ## MCP server for AI agents
 
 `clause_mcp/` is a [Model Context Protocol](https://modelcontextprotocol.io) server, built on the official MCP Python SDK, that lets an AI agent (Claude Code, Claude Desktop or any MCP client) use the classifier. Its tools:
