@@ -67,7 +67,7 @@ src/            library code; src/config.py holds the seed, paths and every sett
   llm/          LLM classifiers, prompts, cache, budget
 tests/          pytest suite (CPU only, no downloads, no API calls)
 service/        FastAPI review service
-web/            static front end for the review service (deployed on Vercel)
+web/            React front end for the review service (Vite, TypeScript; deployed on Vercel)
 deploy/         Cloud Run and GKE deploy scripts, Kubernetes manifests
 scripts/        code review, service check, deployment parity check, clause definitions
 docs/           plan, results, labeling schema, saved plan reviews, images
@@ -119,7 +119,14 @@ python -m scripts.deploy_parity --url <service url> --target cloudrun      # par
 PROJECT=<project> REGION=us-central1 deploy/gke.sh check                    # temporary GKE cluster: deploy, parity, delete
 ```
 
-The front end in `web/` is static: point `web/config.js` at the service URL, deploy the folder (for example to Vercel with `web` as the root directory), and set `SERVICE_CORS_ORIGINS` on the service to the front end's origin. The deployment serves the baseline and the tuned legal-BERT (`SERVICE_MODELS`); a model whose frozen artifacts fail their check stops the container from starting (`SERVICE_REQUIRE_ALL_MODELS=1`).
+The front end in `web/` is a Vite build of static files. The service URL is in `web/src/config.ts` (or set `VITE_API_URL` at build time); deploy the folder to Vercel with `web` as the root directory (`web/vercel.json` runs `npm ci` and `npm run build` and serves `dist/`), and set `SERVICE_CORS_ORIGINS` on the service to the front end's origin. Locally, with Node 20 or later:
+
+```
+cd web && npm install
+npm run dev                                   # http://localhost:5173, calls the service on localhost:8000
+VITE_API_URL=/api API_PROXY_TARGET=<service url> npm run dev   # proxies to a deployed service instead
+npm test && npm run typecheck && npm run lint
+``` The deployment serves the baseline and the tuned legal-BERT (`SERVICE_MODELS`); a model whose frozen artifacts fail their check stops the container from starting (`SERVICE_REQUIRE_ALL_MODELS=1`).
 
 ## Data and license
 
