@@ -3333,3 +3333,48 @@ None.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Step 6d, int8 quantized tuned legal-BERT measured once (Step 6d complete; not recommended for serving)
+
+All figures in this entry are Claude-run on 2026-12-26, not owner-pasted.
+
+### What we built
+- Nothing new. The pre-registered runs used the code committed with the Step 6d pre-registration.
+
+### Decisions made
+- The int8 model is not recommended for serving: criteria A and B both fail. `SERVICE_TUNED_PRECISION` stays `fp32` by default; the switch is kept so a later x86 measurement can reuse it.
+  - Alternatives considered: retuning thresholds for the int8 model on validation; measuring on x86 under emulation.
+  - Why rejected: retuning was ruled out before the run; emulated x86 timing does not represent Cloud Run's CPUs.
+
+### Numbers measured
+- Held-out run, int8 against the saved fp32 predictions (same Rule B thresholds), CPU, `qnnpack`, Darwin arm64, torch 2.14.0:
+  - Validation: 11,656 segments; flags agree on 97.2804% of segments and 99.9038% of segment-label pairs; 130 flags on, 240 off; max |p difference| 0.9413.
+  - Test: 9,378 segments; 97.2169% and 99.9008%; 150 on, 157 off; max |p difference| 0.8076.
+  - Shift: 4,584 segments; 96.9895% and 99.8982%; 63 on, 91 off; max |p difference| 0.9064.
+  - Command: `python -m src.quantize predict`
+  - File: `data/processed/quantize_predict.txt`
+- Int8 held-out scores: test Rule A macro-F1 0.6572 [0.6274, 0.6836], micro-F1 0.6837 [0.6585, 0.7103]; shift Rule C macro-F1 0.5116 [0.4639, 0.5683], micro-F1 0.5510 [0.5067, 0.5963]; pooled ECE on test 0.0100 [0.0090, 0.0115].
+  - Command: `python -m src.evaluate model transformer-tuned-int8 | tee data/processed/eval_transformer-tuned-int8.txt`
+  - File: `data/eval/transformer-tuned-int8.json`
+- Criterion A, int8 minus fp32, paired, point [95% CI]: test Rule A macro-F1 -0.0123 [-0.0280, +0.0021] (fails: point below -0.010 and lower bound below -0.020); test Rule A micro-F1 -0.0049 [-0.0150, +0.0050] (passes); shift Rule C macro-F1 -0.0333 [-0.0571, -0.0096] (fails); shift Rule C micro-F1 -0.0253 [-0.0442, -0.0046] (fails). None false-positive rate: test -0.0048 [-0.0068, -0.0031], shift -0.0058 [-0.0103, -0.0004]. **A fails.**
+  - Command: `python -m src.evaluate compare transformer-tuned-int8 transformer-tuned | tee data/processed/eval_compare_transformer-tuned-int8_transformer-tuned.txt`
+  - File: `data/eval/compare_transformer-tuned-int8_vs_transformer-tuned.json`
+- Criterion B, 20 validation contracts (1,721 segments a pass), 3 passes, 2 CPU threads: per-document latency fp32 p50 2,411.0 ms, p95 6,155.4 ms (30.31 ms a segment); int8 p50 13,479.8 ms, p95 30,425.2 ms (156.28 ms a segment). Int8 speed-up 0.179x at p50 (5.6 times slower). Single segment (200 validation segments): fp32 median 30.77 ms, p95 64.62 ms; int8 median 59.89 ms, p95 259.73 ms. **B fails.**
+- Criterion C, size: serialized state dict 438.1 MB fp32 (safetensors 438.1 MB) against 181.5 MB int8, ratio 0.414.
+- Criterion D, memory, fresh process each: RSS after load 817.1 MB fp32 against 984.3 MB int8 (int8 is quantized from the loaded fp32 weights); after scoring the 20 contracts 1,311.7 against 921.9 MB; peak 1,901.4 against 1,782.6 MB.
+  - Command: `python -m src.quantize bench | tee data/processed/quantize_bench.txt`
+  - File: `data/eval/quantize_bench.json`
+- Profiler, contract 57 (60 validation segments), 2 threads, self CPU time: fp32 3,276.2 ms, of which linear layers 41.1%, attention 29.7%, GELU 13.6%, other 12.0%, layer norm 3.5%, tokenization 0.1%. Int8 18,307.9 ms, of which `quantized::linear_dynamic` 88.8% (16,260.5 ms against 1,347.7 ms for fp32 `aten::addmm`), attention 4.3%.
+  - Command: `python -m src.quantize profile | tee data/processed/quantize_profile.txt`
+  - File: `data/processed/quantize_profile.txt`
+
+### Problems hit and how we solved them
+- The first `predict` run printed nothing while running (its output went through a buffered filter), and a process check that matched `python` but not the macOS process name `Python` reported it as dead. Its marker was deleted and a second run started; both ran in parallel for about six minutes until the second was stopped. Only the first run wrote prediction files, and the marker was restored to the first run's start time (06:24:37 UTC). The test and shift sets were predicted by one complete run.
+
+### Surprises in the data or results
+- On this Apple Silicon CPU, dynamic int8 is 5.6 times slower than fp32: the `qnnpack` dynamic linear kernel takes 12 times the time of the fp32 matrix multiply, so linear layers grow from 41% to 89% of the time. fp32 gains nothing from int8 here because its matrix multiplies are already fast; on x86 with `fbgemm` or `x86` kernels the result may differ, and it is not measured.
+- Accuracy loss is concentrated on the shift set (macro-F1 -0.0333) rather than test (-0.0123), though 97% of segments keep identical flags; a few probabilities move by up to 0.94, so some segments near a threshold change label set entirely.
+- Int8 makes fewer none false positives on both sets, and loses more true flags than it adds on validation (240 off against 130 on).
+
+### Resume-worthy
+Quantized the served legal-BERT to int8 with pre-registered accuracy and latency gates; it shrank the weights 59% but failed both gates on ARM CPU (5.6x slower, shift macro-F1 -0.033), so the fp32 model stays served.

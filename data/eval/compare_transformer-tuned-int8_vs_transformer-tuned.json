@@ -1,0 +1,229 @@
+{
+  "a": "transformer-tuned-int8",
+  "b": "transformer-tuned",
+  "a_name": "transformer-tuned-int8",
+  "a_version": "w-lr2e-5/epoch-4|d51fe0f8601b|int8-dynamic",
+  "b_name": "transformer-tuned",
+  "b_version": "w-lr2e-5/epoch-4|d51fe0f8601b",
+  "method": "10000 contract-level bootstrap resamples, stratified by contract type, percentile 95% intervals, seed 42; paired (identical resamples); primary rows also Bonferroni-adjusted over a family of 12 (adjusted level 99.583%)",
+  "family_size": 12,
+  "differences": {
+    "test | Rule A | macro_f1": {
+      "difference": -0.012334197949530279,
+      "ci_low": -0.02804147121037847,
+      "ci_high": 0.0020700767898955332,
+      "n_resamples": 10000
+    },
+    "test | Rule A | micro_f1": {
+      "difference": -0.004930511490883527,
+      "ci_low": -0.015021209465925152,
+      "ci_high": 0.0049531890362190835,
+      "n_resamples": 10000
+    },
+    "test | Rule A | none_fp_rate": {
+      "difference": -0.004775315293253337,
+      "ci_low": -0.006751203157026181,
+      "ci_high": -0.003105525200163971,
+      "n_resamples": 10000
+    },
+    "test | Rule A | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "test | all | macro_f1": {
+      "difference": -0.010962334675982066,
+      "ci_low": -0.024048608236819036,
+      "ci_high": 0.0017722645434489746,
+      "n_resamples": 10000
+    },
+    "test | all | micro_f1": {
+      "difference": -0.006873609851598128,
+      "ci_low": -0.016324259866453347,
+      "ci_high": 0.0028042756397615737,
+      "n_resamples": 10000
+    },
+    "test | all | none_fp_rate": {
+      "difference": -0.004775315293253337,
+      "ci_low": -0.006751203157026181,
+      "ci_high": -0.003105525200163971,
+      "n_resamples": 10000
+    },
+    "test | all | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "test | Rule C | macro_f1": {
+      "difference": -0.016450782051063095,
+      "ci_low": -0.0332361454401919,
+      "ci_high": -0.0011434496886735981,
+      "n_resamples": 10000
+    },
+    "test | Rule C | micro_f1": {
+      "difference": -0.008365851729933982,
+      "ci_low": -0.019016273170220414,
+      "ci_high": 0.0017105900473665695,
+      "n_resamples": 10000
+    },
+    "test | Rule C | none_fp_rate": {
+      "difference": -0.004775315293253337,
+      "ci_low": -0.006751203157026181,
+      "ci_high": -0.003105525200163971,
+      "n_resamples": 10000
+    },
+    "test | Rule C | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift | Rule C | macro_f1": {
+      "difference": -0.03333022793351037,
+      "ci_low": -0.05705239671139943,
+      "ci_high": -0.00960976192889573,
+      "n_resamples": 10000
+    },
+    "shift | Rule C | micro_f1": {
+      "difference": -0.02531255879183847,
+      "ci_low": -0.044195041523863145,
+      "ci_high": -0.004615935092090872,
+      "n_resamples": 10000
+    },
+    "shift | Rule C | none_fp_rate": {
+      "difference": -0.005791991941576428,
+      "ci_low": -0.010283506557078966,
+      "ci_high": -0.0004015952520805264,
+      "n_resamples": 10000
+    },
+    "shift | Rule C | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift | all | macro_f1": {
+      "difference": -0.041411600378557734,
+      "ci_low": -0.08157035140446682,
+      "ci_high": -0.012242928960168242,
+      "n_resamples": 10000
+    },
+    "shift | all | micro_f1": {
+      "difference": -0.025107649442755786,
+      "ci_low": -0.039069557093984665,
+      "ci_high": -0.010160031633256641,
+      "n_resamples": 10000
+    },
+    "shift | all | none_fp_rate": {
+      "difference": -0.005791991941576428,
+      "ci_low": -0.010283506557078966,
+      "ci_high": -0.0004015952520805264,
+      "n_resamples": 10000
+    },
+    "shift | all | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | Rule C | macro_f1": {
+      "difference": -0.027706218683120454,
+      "ci_low": -0.054462432268258774,
+      "ci_high": -0.0036045573484734896,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | Rule C | micro_f1": {
+      "difference": -0.0273972602739726,
+      "ci_low": -0.05000032483201538,
+      "ci_high": -0.0008501007082604425,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | Rule C | none_fp_rate": {
+      "difference": -0.006269592476489026,
+      "ci_low": -0.013174195701615191,
+      "ci_high": 0.0032180856921141614,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | Rule C | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | all | macro_f1": {
+      "difference": -0.030679048529647313,
+      "ci_low": -0.07121809752265397,
+      "ci_high": -0.0029801198052052955,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | all | micro_f1": {
+      "difference": -0.023069403714565007,
+      "ci_low": -0.03805084486005952,
+      "ci_high": -0.005465353278015245,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | all | none_fp_rate": {
+      "difference": -0.006269592476489026,
+      "ci_low": -0.013174195701615191,
+      "ci_high": 0.0032180856921141614,
+      "n_resamples": 10000
+    },
+    "shift:Franchise | all | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | Rule C | macro_f1": {
+      "difference": 0.0062179213018746515,
+      "ci_low": -0.05122405071708471,
+      "ci_high": 0.031673537028765346,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | Rule C | micro_f1": {
+      "difference": -0.02105174518967623,
+      "ci_low": -0.06395662148070909,
+      "ci_high": 0.010840191817603931,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | Rule C | none_fp_rate": {
+      "difference": -0.00517836593785961,
+      "ci_low": -0.009320193689116267,
+      "ci_high": -0.0008626832737158829,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | Rule C | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | all | macro_f1": {
+      "difference": -0.04396077973814427,
+      "ci_low": -0.08802727422432688,
+      "ci_high": -0.009423297153094074,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | all | micro_f1": {
+      "difference": -0.033867297309357,
+      "ci_low": -0.0742668230371156,
+      "ci_high": -0.0026011829700354817,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | all | none_fp_rate": {
+      "difference": -0.00517836593785961,
+      "ci_low": -0.009320193689116267,
+      "ci_high": -0.0008626832737158829,
+      "n_resamples": 10000
+    },
+    "shift:Transportation | all | parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 10000
+    }
+  },
+  "verdicts": {}
+}

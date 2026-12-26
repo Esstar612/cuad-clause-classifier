@@ -1,0 +1,2190 @@
+{
+  "model": "transformer-tuned-int8",
+  "model_version": "w-lr2e-5/epoch-4|d51fe0f8601b|int8-dynamic",
+  "method": "2000 contract-level bootstrap resamples, stratified by contract type, percentile 95% intervals, seed 42",
+  "sparse_scores": false,
+  "scopes": {
+    "test | Rule A": {
+      "n_labels": 26,
+      "contracts": 96,
+      "segments": 9378,
+      "macro_f1": {
+        "point": 0.6571645465809641,
+        "ci_low": 0.6273565022260901,
+        "ci_high": 0.6836429102777242,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.6836840289755088,
+        "ci_low": 0.6585274188380715,
+        "ci_high": 0.710273729114824,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.6766771296016734,
+        "ci_low": 0.6532276228481432,
+        "ci_high": 0.7124145955145353,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.021672584792457452,
+        "ci_low": 0.01730000505436825,
+        "ci_high": 0.027049164944389022,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "test | all": {
+      "n_labels": 33,
+      "contracts": 96,
+      "segments": 9378,
+      "macro_f1": {
+        "point": 0.6015125628709523,
+        "ci_low": 0.5727952513833332,
+        "ci_high": 0.6276191202646936,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.667312661498708,
+        "ci_low": 0.6430003905398345,
+        "ci_high": 0.6929318287558903,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.6073198379706151,
+        "ci_low": 0.5887886839095473,
+        "ci_high": 0.6439249649840924,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.021672584792457452,
+        "ci_low": 0.01730000505436825,
+        "ci_high": 0.027049164944389022,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "test | Rule C": {
+      "n_labels": 17,
+      "contracts": 96,
+      "segments": 9378,
+      "macro_f1": {
+        "point": 0.6965619635113487,
+        "ci_low": 0.6636704272586055,
+        "ci_high": 0.725724556555887,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.7180875056382499,
+        "ci_low": 0.6900665568281524,
+        "ci_high": 0.7475533911768512,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.7163858217496346,
+        "ci_low": 0.6870573867236135,
+        "ci_high": 0.7550294967248755,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.021672584792457452,
+        "ci_low": 0.01730000505436825,
+        "ci_high": 0.027049164944389022,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift | Rule C": {
+      "n_labels": 17,
+      "contracts": 28,
+      "segments": 4584,
+      "macro_f1": {
+        "point": 0.5115656691106016,
+        "ci_low": 0.46387242962509645,
+        "ci_high": 0.568276422669339,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5509586276488395,
+        "ci_low": 0.5066666666666667,
+        "ci_high": 0.5963414285086334,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.5555973521784611,
+        "ci_low": 0.5108021004140085,
+        "ci_high": 0.6343829044128719,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.028456308234701588,
+        "ci_low": 0.02117011782226711,
+        "ci_high": 0.03553872056854347,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift | all": {
+      "n_labels": 32,
+      "contracts": 28,
+      "segments": 4584,
+      "macro_f1": {
+        "point": 0.40786089540695547,
+        "ci_low": 0.3559176745908868,
+        "ci_high": 0.4722882046606906,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5091185410334347,
+        "ci_low": 0.467741231773912,
+        "ci_high": 0.5546682234965221,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.48161083170988134,
+        "ci_low": 0.4638265141743714,
+        "ci_high": 0.5672582991312015,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.028456308234701588,
+        "ci_low": 0.02117011782226711,
+        "ci_high": 0.03553872056854347,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift:Franchise | Rule C": {
+      "n_labels": 17,
+      "contracts": 15,
+      "segments": 2694,
+      "macro_f1": {
+        "point": 0.4802433957885334,
+        "ci_low": 0.4561736582553669,
+        "ci_high": 0.5367799326705713,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5616438356164384,
+        "ci_low": 0.5272380485279492,
+        "ci_high": 0.6004521423093955,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.5279034559255751,
+        "ci_low": 0.49100969515556714,
+        "ci_high": 0.6468642222714415,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.039856695029108824,
+        "ci_low": 0.030095786884209812,
+        "ci_high": 0.051599497254213166,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift:Franchise | all": {
+      "n_labels": 30,
+      "contracts": 15,
+      "segments": 2694,
+      "macro_f1": {
+        "point": 0.39453104446431836,
+        "ci_low": 0.35811625020461435,
+        "ci_high": 0.4511319967817412,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5102639296187683,
+        "ci_low": 0.4706954887218045,
+        "ci_high": 0.5588300695119216,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.47077898116109246,
+        "ci_low": 0.4636124454184047,
+        "ci_high": 0.5703661932861875,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.039856695029108824,
+        "ci_low": 0.030095786884209812,
+        "ci_high": 0.051599497254213166,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift:Transportation | Rule C": {
+      "n_labels": 16,
+      "contracts": 13,
+      "segments": 1890,
+      "macro_f1": {
+        "point": 0.4178537224161038,
+        "ci_low": 0.338568945587649,
+        "ci_high": 0.5681127927461703,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5210727969348659,
+        "ci_low": 0.39258485173276175,
+        "ci_high": 0.6481757877280264,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.5262553357496744,
+        "ci_low": 0.47707287435363765,
+        "ci_high": 0.6919052277284168,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.01380897583429229,
+        "ci_low": 0.005835589014831108,
+        "ci_high": 0.02131336646326229,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    },
+    "shift:Transportation | all": {
+      "n_labels": 24,
+      "contracts": 13,
+      "segments": 1890,
+      "macro_f1": {
+        "point": 0.3874075321157863,
+        "ci_low": 0.3034477707488475,
+        "ci_high": 0.5094568335595906,
+        "n_resamples": 2000
+      },
+      "micro_f1": {
+        "point": 0.5068493150684932,
+        "ci_low": 0.38910439436395267,
+        "ci_high": 0.6183265129456206,
+        "n_resamples": 2000
+      },
+      "macro_ap": {
+        "point": 0.5377802263608739,
+        "ci_low": 0.4927452542710451,
+        "ci_high": 0.6635889645892443,
+        "n_resamples": 2000
+      },
+      "none_fp_rate": {
+        "point": 0.01380897583429229,
+        "ci_low": 0.005835589014831108,
+        "ci_high": 0.02131336646326229,
+        "n_resamples": 2000
+      },
+      "parse_failure_rate": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      }
+    }
+  },
+  "per_label_test": [
+    {
+      "label": "Affiliate License",
+      "contracts": 9,
+      "segments": 14,
+      "precision": 0.09615384615384616,
+      "recall": 0.35714285714285715,
+      "f1": {
+        "point": 0.15151515151515152,
+        "ci_low": 0.03125,
+        "ci_high": 0.28169014084507044,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.0625322689716027,
+        "ci_low": 0.012567267831433152,
+        "ci_high": 0.1721399908532888,
+        "n_resamples": 2000
+      },
+      "main_table": false
+    },
+    {
+      "label": "Anti-Assignment",
+      "contracts": 71,
+      "segments": 91,
+      "precision": 0.8350515463917526,
+      "recall": 0.8901098901098901,
+      "f1": {
+        "point": 0.8617021276595744,
+        "ci_low": 0.814061730219726,
+        "ci_high": 0.9090909090909091,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8821202164454642,
+        "ci_low": 0.8198224302863997,
+        "ci_high": 0.9480130548086038,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Audit Rights",
+      "contracts": 39,
+      "segments": 77,
+      "precision": 0.864406779661017,
+      "recall": 0.6623376623376623,
+      "f1": {
+        "point": 0.75,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 0.8349680808618166,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7787093241495406,
+        "ci_low": 0.6870187757207322,
+        "ci_high": 0.8793400610047676,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Cap On Liability",
+      "contracts": 56,
+      "segments": 121,
+      "precision": 0.8415841584158416,
+      "recall": 0.7024793388429752,
+      "f1": {
+        "point": 0.7657657657657657,
+        "ci_low": 0.7168141592920354,
+        "ci_high": 0.819047619047619,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7686197334396073,
+        "ci_low": 0.6985422609425862,
+        "ci_high": 0.8462459452559832,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Change Of Control",
+      "contracts": 20,
+      "segments": 42,
+      "precision": 0.7272727272727273,
+      "recall": 0.38095238095238093,
+      "f1": {
+        "point": 0.5,
+        "ci_low": 0.37492732558139547,
+        "ci_high": 0.6060606060606061,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.4968995539949864,
+        "ci_low": 0.37254131371811156,
+        "ci_high": 0.6163722784887643,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Competitive Restriction Exception",
+      "contracts": 13,
+      "segments": 17,
+      "precision": 0.125,
+      "recall": 0.6470588235294118,
+      "f1": {
+        "point": 0.20952380952380953,
+        "ci_low": 0.13697073474470736,
+        "ci_high": 0.27068060776942354,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.23160003957145744,
+        "ci_low": 0.11744692005750378,
+        "ci_high": 0.43219492125663644,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Covenant Not To Sue",
+      "contracts": 20,
+      "segments": 33,
+      "precision": 0.8846153846153846,
+      "recall": 0.696969696969697,
+      "f1": {
+        "point": 0.7796610169491526,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 0.8800338983050846,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7855490826426554,
+        "ci_low": 0.6463382202142827,
+        "ci_high": 0.9348156139564024,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Exclusivity",
+      "contracts": 36,
+      "segments": 76,
+      "precision": 0.5,
+      "recall": 0.5131578947368421,
+      "f1": {
+        "point": 0.5064935064935064,
+        "ci_low": 0.41175427617855653,
+        "ci_high": 0.6000306748466255,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5187756683535804,
+        "ci_low": 0.42692320327115263,
+        "ci_high": 0.6410429093173784,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Expiration Date",
+      "contracts": 75,
+      "segments": 78,
+      "precision": 0.8292682926829268,
+      "recall": 0.8717948717948718,
+      "f1": {
+        "point": 0.85,
+        "ci_low": 0.7951769812167927,
+        "ci_high": 0.9006765595617693,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8850678246232874,
+        "ci_low": 0.8245451998923518,
+        "ci_high": 0.9376461641233348,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Governing Law",
+      "contracts": 81,
+      "segments": 87,
+      "precision": 1.0,
+      "recall": 0.9310344827586207,
+      "f1": {
+        "point": 0.9642857142857143,
+        "ci_low": 0.9382523148148147,
+        "ci_high": 0.9879553930005737,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.9889629044688297,
+        "ci_low": 0.9671487696008112,
+        "ci_high": 1.0,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Insurance",
+      "contracts": 28,
+      "segments": 73,
+      "precision": 0.8970588235294118,
+      "recall": 0.8356164383561644,
+      "f1": {
+        "point": 0.8652482269503546,
+        "ci_low": 0.8037268270261989,
+        "ci_high": 0.9122892181911088,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.9182512986966918,
+        "ci_low": 0.8622594922424341,
+        "ci_high": 0.9627706231920807,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Ip Ownership Assignment",
+      "contracts": 22,
+      "segments": 38,
+      "precision": 0.7894736842105263,
+      "recall": 0.39473684210526316,
+      "f1": {
+        "point": 0.5263157894736842,
+        "ci_low": 0.34612068965517245,
+        "ci_high": 0.69234693877551,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.599358927653887,
+        "ci_low": 0.4235057960701637,
+        "ci_high": 0.7671430898061591,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Irrevocable Or Perpetual License",
+      "contracts": 9,
+      "segments": 18,
+      "precision": 0.7727272727272727,
+      "recall": 0.9444444444444444,
+      "f1": {
+        "point": 0.85,
+        "ci_low": 0.72,
+        "ci_high": 0.9411764705882353,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.9171420400587068,
+        "ci_low": 0.8068388825164986,
+        "ci_high": 1.0,
+        "n_resamples": 2000
+      },
+      "main_table": false
+    },
+    {
+      "label": "Joint Ip Ownership",
+      "contracts": 9,
+      "segments": 19,
+      "precision": 0.9230769230769231,
+      "recall": 0.631578947368421,
+      "f1": {
+        "point": 0.75,
+        "ci_low": 0.5217391304347826,
+        "ci_high": 0.9523809523809523,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7220550683632689,
+        "ci_low": 0.4459749306779657,
+        "ci_high": 1.0,
+        "n_resamples": 2000
+      },
+      "main_table": false
+    },
+    {
+      "label": "License Grant",
+      "contracts": 46,
+      "segments": 112,
+      "precision": 0.8080808080808081,
+      "recall": 0.7142857142857143,
+      "f1": {
+        "point": 0.7582938388625592,
+        "ci_low": 0.7038952667444288,
+        "ci_high": 0.8111111111111111,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8261482437673188,
+        "ci_low": 0.7608830530262118,
+        "ci_high": 0.8910625254540435,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Liquidated Damages",
+      "contracts": 14,
+      "segments": 30,
+      "precision": 0.45454545454545453,
+      "recall": 0.6666666666666666,
+      "f1": {
+        "point": 0.5405405405405406,
+        "ci_low": 0.3142717086834734,
+        "ci_high": 0.7027407689379519,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5234365001899256,
+        "ci_low": 0.26660530357154566,
+        "ci_high": 0.7785448034904456,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Minimum Commitment",
+      "contracts": 35,
+      "segments": 86,
+      "precision": 0.7560975609756098,
+      "recall": 0.36046511627906974,
+      "f1": {
+        "point": 0.4881889763779528,
+        "ci_low": 0.4035050862450243,
+        "ci_high": 0.5769444444444443,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5333152306674189,
+        "ci_low": 0.45383732190290516,
+        "ci_high": 0.6230645337190504,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Most Favored Nation",
+      "contracts": 6,
+      "segments": 8,
+      "precision": 1.0,
+      "recall": 0.375,
+      "f1": {
+        "point": 0.5454545454545454,
+        "ci_low": 0.0,
+        "ci_high": 0.8888888888888888,
+        "n_resamples": 1997
+      },
+      "ap": {
+        "point": 0.4081713472270264,
+        "ci_low": 0.029228288990380914,
+        "ci_high": 0.8003416645121533,
+        "n_resamples": 1997
+      },
+      "main_table": false
+    },
+    {
+      "label": "No-Solicit Of Customers",
+      "contracts": 7,
+      "segments": 10,
+      "precision": 0.15,
+      "recall": 0.3,
+      "f1": {
+        "point": 0.2,
+        "ci_low": 0.0,
+        "ci_high": 0.35294117647058826,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.09671827401902676,
+        "ci_low": 0.025666244275077806,
+        "ci_high": 0.26331200263343274,
+        "n_resamples": 2000
+      },
+      "main_table": false
+    },
+    {
+      "label": "No-Solicit Of Employees",
+      "contracts": 12,
+      "segments": 15,
+      "precision": 0.6666666666666666,
+      "recall": 0.9333333333333333,
+      "f1": {
+        "point": 0.7777777777777778,
+        "ci_low": 0.6428571428571429,
+        "ci_high": 0.88,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8767347635716114,
+        "ci_low": 0.7595549469787916,
+        "ci_high": 0.9672466523472272,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Non-Compete",
+      "contracts": 22,
+      "segments": 43,
+      "precision": 0.6190476190476191,
+      "recall": 0.6046511627906976,
+      "f1": {
+        "point": 0.611764705882353,
+        "ci_low": 0.428512880562061,
+        "ci_high": 0.7381043956043956,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.615726008949979,
+        "ci_low": 0.4158261660114057,
+        "ci_high": 0.7579578876683167,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Non-Disparagement",
+      "contracts": 6,
+      "segments": 11,
+      "precision": 0.5,
+      "recall": 0.18181818181818182,
+      "f1": {
+        "point": 0.26666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 0.5,
+        "n_resamples": 1998
+      },
+      "ap": {
+        "point": 0.23565387217029204,
+        "ci_low": 0.007201658662858119,
+        "ci_high": 0.5449454089026369,
+        "n_resamples": 1998
+      },
+      "main_table": false
+    },
+    {
+      "label": "Non-Transferable License",
+      "contracts": 24,
+      "segments": 47,
+      "precision": 0.6363636363636364,
+      "recall": 0.7446808510638298,
+      "f1": {
+        "point": 0.6862745098039216,
+        "ci_low": 0.5869565217391305,
+        "ci_high": 0.7741935483870968,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.6384504642357167,
+        "ci_low": 0.523001977666426,
+        "ci_high": 0.7702070575625232,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Notice Period To Terminate Renewal",
+      "contracts": 24,
+      "segments": 27,
+      "precision": 0.8076923076923077,
+      "recall": 0.7777777777777778,
+      "f1": {
+        "point": 0.7924528301886793,
+        "ci_low": 0.68,
+        "ci_high": 0.8889743589743585,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8545368814993518,
+        "ci_low": 0.7525541674958477,
+        "ci_high": 0.9456811782927111,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Post-Termination Services",
+      "contracts": 37,
+      "segments": 74,
+      "precision": 0.4375,
+      "recall": 0.47297297297297297,
+      "f1": {
+        "point": 0.45454545454545453,
+        "ci_low": 0.3333333333333333,
+        "ci_high": 0.5677459179609717,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.4738202214779271,
+        "ci_low": 0.33762008124982845,
+        "ci_high": 0.6209786740355774,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Renewal Term",
+      "contracts": 36,
+      "segments": 37,
+      "precision": 0.918918918918919,
+      "recall": 0.918918918918919,
+      "f1": {
+        "point": 0.918918918918919,
+        "ci_low": 0.8641975308641975,
+        "ci_high": 0.9696969696969697,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.9718549824471923,
+        "ci_low": 0.939515461907365,
+        "ci_high": 0.9960899315738025,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Revenue/Profit Sharing",
+      "contracts": 32,
+      "segments": 83,
+      "precision": 0.5670103092783505,
+      "recall": 0.6626506024096386,
+      "f1": {
+        "point": 0.6111111111111112,
+        "ci_low": 0.5027917696980798,
+        "ci_high": 0.711303105889926,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5833173830910252,
+        "ci_low": 0.4180981092586581,
+        "ci_high": 0.7401757136683865,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Rofr/Rofo/Rofn",
+      "contracts": 14,
+      "segments": 46,
+      "precision": 0.7169811320754716,
+      "recall": 0.8260869565217391,
+      "f1": {
+        "point": 0.7676767676767676,
+        "ci_low": 0.6341463414634146,
+        "ci_high": 0.8571428571428571,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8444864858629627,
+        "ci_low": 0.7260191635442532,
+        "ci_high": 0.9261278360621412,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Termination For Convenience",
+      "contracts": 38,
+      "segments": 50,
+      "precision": 0.673469387755102,
+      "recall": 0.66,
+      "f1": {
+        "point": 0.6666666666666666,
+        "ci_low": 0.5617977528089888,
+        "ci_high": 0.7610830172777074,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.6746595451184378,
+        "ci_low": 0.5560896460752528,
+        "ci_high": 0.7921769944187963,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Third Party Beneficiary",
+      "contracts": 3,
+      "segments": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 1948
+      },
+      "ap": {
+        "point": 0.005676412576865066,
+        "ci_low": 0.00025308482224450967,
+        "ci_high": 0.027897755352311832,
+        "n_resamples": 1948
+      },
+      "main_table": false
+    },
+    {
+      "label": "Uncapped Liability",
+      "contracts": 19,
+      "segments": 25,
+      "precision": 0.5666666666666667,
+      "recall": 0.68,
+      "f1": {
+        "point": 0.6181818181818182,
+        "ci_low": 0.47368421052631576,
+        "ci_high": 0.7368421052631579,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.6110418453630254,
+        "ci_low": 0.47009984782573244,
+        "ci_high": 0.7846511833963177,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Volume Restriction",
+      "contracts": 14,
+      "segments": 24,
+      "precision": 0.7142857142857143,
+      "recall": 0.20833333333333334,
+      "f1": {
+        "point": 0.3225806451612903,
+        "ci_low": 0.08695652173913043,
+        "ci_high": 0.5405405405405406,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.2703474648339928,
+        "ci_low": 0.09432555005576197,
+        "ci_high": 0.47648455226661396,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    },
+    {
+      "label": "Warranty Duration",
+      "contracts": 17,
+      "segments": 44,
+      "precision": 0.7619047619047619,
+      "recall": 0.36363636363636365,
+      "f1": {
+        "point": 0.49230769230769234,
+        "ci_low": 0.32431145431145436,
+        "ci_high": 0.6666666666666666,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.44181477452763707,
+        "ci_low": 0.28988275093634874,
+        "ci_high": 0.6499893201062649,
+        "n_resamples": 2000
+      },
+      "main_table": true
+    }
+  ],
+  "per_label_shift_rule_c": [
+    {
+      "label": "Anti-Assignment",
+      "contracts": 20,
+      "segments": 45,
+      "precision": 0.5333333333333333,
+      "recall": 0.5333333333333333,
+      "f1": {
+        "point": 0.5333333333333333,
+        "ci_low": 0.43137254901960786,
+        "ci_high": 0.6493506493506493,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5118695307660737,
+        "ci_low": 0.4148256122687239,
+        "ci_high": 0.6410140225370277,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Audit Rights",
+      "contracts": 13,
+      "segments": 43,
+      "precision": 0.8214285714285714,
+      "recall": 0.5348837209302325,
+      "f1": {
+        "point": 0.647887323943662,
+        "ci_low": 0.547945205479452,
+        "ci_high": 0.769285714285714,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7413055717226866,
+        "ci_low": 0.6783833301331339,
+        "ci_high": 0.8506775885965857,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Cap On Liability",
+      "contracts": 14,
+      "segments": 24,
+      "precision": 0.5454545454545454,
+      "recall": 0.75,
+      "f1": {
+        "point": 0.631578947368421,
+        "ci_low": 0.4727272727272727,
+        "ci_high": 0.8,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.7331998788317741,
+        "ci_low": 0.5542180901316349,
+        "ci_high": 0.9577596039068642,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Covenant Not To Sue",
+      "contracts": 10,
+      "segments": 22,
+      "precision": 0.6875,
+      "recall": 0.5,
+      "f1": {
+        "point": 0.5789473684210527,
+        "ci_low": 0.3499456521739131,
+        "ci_high": 0.7777777777777778,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5460246354726932,
+        "ci_low": 0.3331535158202103,
+        "ci_high": 0.8220175340666775,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Exclusivity",
+      "contracts": 10,
+      "segments": 22,
+      "precision": 0.375,
+      "recall": 0.2727272727272727,
+      "f1": {
+        "point": 0.3157894736842105,
+        "ci_low": 0.13636363636363635,
+        "ci_high": 0.4800370370370368,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.33157108289133413,
+        "ci_low": 0.12688372405601947,
+        "ci_high": 0.5359695884371086,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Expiration Date",
+      "contracts": 23,
+      "segments": 26,
+      "precision": 0.8181818181818182,
+      "recall": 0.6923076923076923,
+      "f1": {
+        "point": 0.75,
+        "ci_low": 0.5957446808510638,
+        "ci_high": 0.88,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8060016938972562,
+        "ci_low": 0.6663802822064145,
+        "ci_high": 0.9363588864048705,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Governing Law",
+      "contracts": 23,
+      "segments": 24,
+      "precision": 0.7142857142857143,
+      "recall": 0.8333333333333334,
+      "f1": {
+        "point": 0.7692307692307693,
+        "ci_low": 0.6296296296296297,
+        "ci_high": 0.9166666666666666,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8903714294667181,
+        "ci_low": 0.7676488737122802,
+        "ci_high": 0.9850518496681663,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Insurance",
+      "contracts": 15,
+      "segments": 67,
+      "precision": 0.72,
+      "recall": 0.8059701492537313,
+      "f1": {
+        "point": 0.7605633802816901,
+        "ci_low": 0.6172364672364673,
+        "ci_high": 0.8620768744068332,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.8173889141907994,
+        "ci_low": 0.7184513661023706,
+        "ci_high": 0.9068361609951016,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "License Grant",
+      "contracts": 10,
+      "segments": 25,
+      "precision": 0.9166666666666666,
+      "recall": 0.44,
+      "f1": {
+        "point": 0.5945945945945946,
+        "ci_low": 0.30431488801054024,
+        "ci_high": 0.8,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5574644867591716,
+        "ci_low": 0.3205493279415105,
+        "ci_high": 0.7950675511263695,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Liquidated Damages",
+      "contracts": 10,
+      "segments": 19,
+      "precision": 0.5,
+      "recall": 0.6842105263157895,
+      "f1": {
+        "point": 0.5777777777777777,
+        "ci_low": 0.34782608695652173,
+        "ci_high": 0.7407706093189962,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5705650861862522,
+        "ci_low": 0.3450045075457733,
+        "ci_high": 0.8017792547985032,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Minimum Commitment",
+      "contracts": 14,
+      "segments": 58,
+      "precision": 0.8333333333333334,
+      "recall": 0.1724137931034483,
+      "f1": {
+        "point": 0.2857142857142857,
+        "ci_low": 0.14704088952654237,
+        "ci_high": 0.44777406073082854,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.36834955197499375,
+        "ci_low": 0.2556418184715862,
+        "ci_high": 0.5170320083941728,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Non-Compete",
+      "contracts": 11,
+      "segments": 53,
+      "precision": 0.8928571428571429,
+      "recall": 0.4716981132075472,
+      "f1": {
+        "point": 0.6172839506172839,
+        "ci_low": 0.42857142857142855,
+        "ci_high": 0.8193080012357119,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.6833383266788695,
+        "ci_low": 0.5398997091982105,
+        "ci_high": 0.841689770379872,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Notice Period To Terminate Renewal",
+      "contracts": 11,
+      "segments": 14,
+      "precision": 0.75,
+      "recall": 0.21428571428571427,
+      "f1": {
+        "point": 0.3333333333333333,
+        "ci_low": 0.0,
+        "ci_high": 0.6666666666666666,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.48575564309683633,
+        "ci_low": 0.237791893459635,
+        "ci_high": 0.8648397435897434,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Post-Termination Services",
+      "contracts": 10,
+      "segments": 31,
+      "precision": 0.3333333333333333,
+      "recall": 0.3870967741935484,
+      "f1": {
+        "point": 0.3582089552238806,
+        "ci_low": 0.23076923076923078,
+        "ci_high": 0.45614035087719296,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.3528854901210483,
+        "ci_low": 0.2147101599054082,
+        "ci_high": 0.5222290488570841,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Renewal Term",
+      "contracts": 15,
+      "segments": 33,
+      "precision": 0.75,
+      "recall": 0.2727272727272727,
+      "f1": {
+        "point": 0.4,
+        "ci_low": 0.2181620553359684,
+        "ci_high": 0.6666666666666666,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.46314593549751815,
+        "ci_low": 0.30039013137017223,
+        "ci_high": 0.8115538687599452,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Revenue/Profit Sharing",
+      "contracts": 11,
+      "segments": 25,
+      "precision": 0.47058823529411764,
+      "recall": 0.64,
+      "f1": {
+        "point": 0.5423728813559322,
+        "ci_low": 0.3749470338983052,
+        "ci_high": 0.7111111111111111,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.5353976030970359,
+        "ci_low": 0.2709683538624453,
+        "ci_high": 0.8226613848918851,
+        "n_resamples": 2000
+      }
+    },
+    {
+      "label": "Volume Restriction",
+      "contracts": 11,
+      "segments": 31,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_resamples": 2000
+      },
+      "ap": {
+        "point": 0.050520126382778086,
+        "ci_low": 0.0222777262667539,
+        "ci_high": 0.1599075292246182,
+        "n_resamples": 2000
+      }
+    }
+  ],
+  "test_minus_shift_rule_c": {
+    "macro_f1": {
+      "difference": 0.18499629440074705,
+      "ci_low": 0.1197550519630144,
+      "ci_high": 0.24008163693563989,
+      "n_resamples": 2000
+    },
+    "micro_f1": {
+      "difference": 0.16712887798941034,
+      "ci_low": 0.11508120305482872,
+      "ci_high": 0.22023178252905629,
+      "n_resamples": 2000
+    },
+    "macro_ap": {
+      "difference": 0.16078846957117354,
+      "ci_low": 0.0763714240504855,
+      "ci_high": 0.22052108285199312,
+      "n_resamples": 2000
+    },
+    "none_fp_rate": {
+      "difference": -0.006783723442244136,
+      "ci_low": -0.015853370539839533,
+      "ci_high": 0.002223265697755448,
+      "n_resamples": 2000
+    },
+    "parse_failure_rate": {
+      "difference": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n_resamples": 2000
+    }
+  },
+  "calibration_test": {
+    "pooled_ece": {
+      "point": 0.010048181012468873,
+      "ci_low": 0.008967328629363483,
+      "ci_high": 0.011459909609187899,
+      "n_resamples": 2000
+    },
+    "reliability": [
+      {
+        "bin": "[0.0, 0.1)",
+        "count": 300972,
+        "mean_predicted": 0.0049713988182946015,
+        "observed_rate": 0.0008040615073827466
+      },
+      {
+        "bin": "[0.1, 0.2)",
+        "count": 3866,
+        "mean_predicted": 0.1394056224153872,
+        "observed_rate": 0.013450594930160372
+      },
+      {
+        "bin": "[0.2, 0.3)",
+        "count": 1266,
+        "mean_predicted": 0.24261068229050056,
+        "observed_rate": 0.0339652448657188
+      },
+      {
+        "bin": "[0.3, 0.4)",
+        "count": 645,
+        "mean_predicted": 0.34638116941895597,
+        "observed_rate": 0.037209302325581395
+      },
+      {
+        "bin": "[0.4, 0.5)",
+        "count": 402,
+        "mean_predicted": 0.44753579847255154,
+        "observed_rate": 0.1044776119402985
+      },
+      {
+        "bin": "[0.5, 0.6)",
+        "count": 305,
+        "mean_predicted": 0.5470467278214751,
+        "observed_rate": 0.08852459016393442
+      },
+      {
+        "bin": "[0.6, 0.7)",
+        "count": 304,
+        "mean_predicted": 0.6497462970253668,
+        "observed_rate": 0.13157894736842105
+      },
+      {
+        "bin": "[0.7, 0.8)",
+        "count": 262,
+        "mean_predicted": 0.7497895990164225,
+        "observed_rate": 0.20610687022900764
+      },
+      {
+        "bin": "[0.8, 0.9)",
+        "count": 344,
+        "mean_predicted": 0.8548666190269382,
+        "observed_rate": 0.37790697674418605
+      },
+      {
+        "bin": "[0.9, 1.0]",
+        "count": 1108,
+        "mean_predicted": 0.9639849296438134,
+        "observed_rate": 0.8167870036101083
+      }
+    ],
+    "per_label_rule_a": [
+      {
+        "label": "Anti-Assignment",
+        "ece": 0.01264013040138847,
+        "mean_predicted": 0.022343691928366504,
+        "observed_rate": 0.009703561526978034
+      },
+      {
+        "label": "Audit Rights",
+        "ece": 0.009604791515299943,
+        "mean_predicted": 0.017815497422742896,
+        "observed_rate": 0.008210705907442951
+      },
+      {
+        "label": "Cap On Liability",
+        "ece": 0.011376210948131385,
+        "mean_predicted": 0.024193778777821556,
+        "observed_rate": 0.01290253785455321
+      },
+      {
+        "label": "Change Of Control",
+        "ece": 0.01833604076235897,
+        "mean_predicted": 0.022814607620964215,
+        "observed_rate": 0.004478566858605247
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "ece": 0.009833876378112517,
+        "mean_predicted": 0.011646629630405117,
+        "observed_rate": 0.0018127532522925996
+      },
+      {
+        "label": "Covenant Not To Sue",
+        "ece": 0.007806193583354596,
+        "mean_predicted": 0.011022701074639025,
+        "observed_rate": 0.0035188739603326936
+      },
+      {
+        "label": "Exclusivity",
+        "ece": 0.01278360544286901,
+        "mean_predicted": 0.020887678806059455,
+        "observed_rate": 0.008104073363190446
+      },
+      {
+        "label": "Expiration Date",
+        "ece": 0.012695453927274133,
+        "mean_predicted": 0.02101279237896959,
+        "observed_rate": 0.008317338451695458
+      },
+      {
+        "label": "Governing Law",
+        "ece": 0.004460346893705754,
+        "mean_predicted": 0.013428111338925406,
+        "observed_rate": 0.009277031349968011
+      },
+      {
+        "label": "Insurance",
+        "ece": 0.007962242553113516,
+        "mean_predicted": 0.015651324189222222,
+        "observed_rate": 0.0077841757304329285
+      },
+      {
+        "label": "Ip Ownership Assignment",
+        "ece": 0.007752980121350457,
+        "mean_predicted": 0.01180501680294568,
+        "observed_rate": 0.004052036681595223
+      },
+      {
+        "label": "License Grant",
+        "ece": 0.013947211675183329,
+        "mean_predicted": 0.025890056631463987,
+        "observed_rate": 0.011942844956280656
+      },
+      {
+        "label": "Liquidated Damages",
+        "ece": 0.006284853040943839,
+        "mean_predicted": 0.009312648019333144,
+        "observed_rate": 0.003198976327575176
+      },
+      {
+        "label": "Minimum Commitment",
+        "ece": 0.013782117653122311,
+        "mean_predicted": 0.022952516458837818,
+        "observed_rate": 0.009170398805715504
+      },
+      {
+        "label": "No-Solicit Of Employees",
+        "ece": 0.0047355476251313275,
+        "mean_predicted": 0.006335035788918916,
+        "observed_rate": 0.001599488163787588
+      },
+      {
+        "label": "Non-Compete",
+        "ece": 0.009903801492259006,
+        "mean_predicted": 0.014489000895116759,
+        "observed_rate": 0.004585199402857752
+      },
+      {
+        "label": "Non-Transferable License",
+        "ece": 0.012022686266465146,
+        "mean_predicted": 0.01703441584633292,
+        "observed_rate": 0.005011729579867776
+      },
+      {
+        "label": "Notice Period To Terminate Renewal",
+        "ece": 0.006573668327028851,
+        "mean_predicted": 0.009452747021846508,
+        "observed_rate": 0.0028790786948176585
+      },
+      {
+        "label": "Post-Termination Services",
+        "ece": 0.019919410451654684,
+        "mean_predicted": 0.027810218726340118,
+        "observed_rate": 0.007890808274685433
+      },
+      {
+        "label": "Renewal Term",
+        "ece": 0.007739972066756437,
+        "mean_predicted": 0.011662514225447866,
+        "observed_rate": 0.003945404137342717
+      },
+      {
+        "label": "Revenue/Profit Sharing",
+        "ece": 0.010196147667248348,
+        "mean_predicted": 0.019046648840206334,
+        "observed_rate": 0.008850501172957987
+      },
+      {
+        "label": "Rofr/Rofo/Rofn",
+        "ece": 0.012710053934195805,
+        "mean_predicted": 0.017615150969811075,
+        "observed_rate": 0.00490509703561527
+      },
+      {
+        "label": "Termination For Convenience",
+        "ece": 0.011392648531789541,
+        "mean_predicted": 0.016724275744414836,
+        "observed_rate": 0.0053316272126252935
+      },
+      {
+        "label": "Uncapped Liability",
+        "ece": 0.01131997355470739,
+        "mean_predicted": 0.013985787161020035,
+        "observed_rate": 0.0026658136063126467
+      },
+      {
+        "label": "Volume Restriction",
+        "ece": 0.008294550193065338,
+        "mean_predicted": 0.010850485668448729,
+        "observed_rate": 0.0025591810620601407
+      },
+      {
+        "label": "Warranty Duration",
+        "ece": 0.008556725579790073,
+        "mean_predicted": 0.013189420033051681,
+        "observed_rate": 0.004691831947110258
+      }
+    ]
+  },
+  "error_analysis_val": {
+    "split": "val",
+    "confused_pairs": [
+      {
+        "true": "License Grant",
+        "predicted": "Affiliate License",
+        "segments": 44
+      },
+      {
+        "true": "Non-Transferable License",
+        "predicted": "Affiliate License",
+        "segments": 32
+      },
+      {
+        "true": "Irrevocable Or Perpetual License",
+        "predicted": "Affiliate License",
+        "segments": 23
+      },
+      {
+        "true": "License Grant",
+        "predicted": "Non-Transferable License",
+        "segments": 19
+      },
+      {
+        "true": "Non-Compete",
+        "predicted": "Competitive Restriction Exception",
+        "segments": 17
+      },
+      {
+        "true": "Irrevocable Or Perpetual License",
+        "predicted": "Non-Transferable License",
+        "segments": 15
+      },
+      {
+        "true": "Affiliate License",
+        "predicted": "Non-Transferable License",
+        "segments": 12
+      },
+      {
+        "true": "Cap On Liability",
+        "predicted": "Uncapped Liability",
+        "segments": 12
+      },
+      {
+        "true": "License Grant",
+        "predicted": "Irrevocable Or Perpetual License",
+        "segments": 10
+      },
+      {
+        "true": "No-Solicit Of Employees",
+        "predicted": "No-Solicit Of Customers",
+        "segments": 10
+      },
+      {
+        "true": "Non-Transferable License",
+        "predicted": "Irrevocable Or Perpetual License",
+        "segments": 10
+      },
+      {
+        "true": "No-Solicit Of Employees",
+        "predicted": "Competitive Restriction Exception",
+        "segments": 9
+      },
+      {
+        "true": "Non-Compete",
+        "predicted": "Exclusivity",
+        "segments": 9
+      },
+      {
+        "true": "Exclusivity",
+        "predicted": "Affiliate License",
+        "segments": 8
+      },
+      {
+        "true": "Exclusivity",
+        "predicted": "Non-Transferable License",
+        "segments": 7
+      }
+    ],
+    "missed": [
+      {
+        "label": "Affiliate License",
+        "false_negatives": 23,
+        "segment_predicted_none": 16
+      },
+      {
+        "label": "Anti-Assignment",
+        "false_negatives": 20,
+        "segment_predicted_none": 13
+      },
+      {
+        "label": "Audit Rights",
+        "false_negatives": 25,
+        "segment_predicted_none": 23
+      },
+      {
+        "label": "Cap On Liability",
+        "false_negatives": 29,
+        "segment_predicted_none": 28
+      },
+      {
+        "label": "Change Of Control",
+        "false_negatives": 24,
+        "segment_predicted_none": 14
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "false_negatives": 27,
+        "segment_predicted_none": 22
+      },
+      {
+        "label": "Covenant Not To Sue",
+        "false_negatives": 13,
+        "segment_predicted_none": 11
+      },
+      {
+        "label": "Exclusivity",
+        "false_negatives": 62,
+        "segment_predicted_none": 41
+      },
+      {
+        "label": "Expiration Date",
+        "false_negatives": 22,
+        "segment_predicted_none": 15
+      },
+      {
+        "label": "Governing Law",
+        "false_negatives": 5,
+        "segment_predicted_none": 4
+      },
+      {
+        "label": "Insurance",
+        "false_negatives": 13,
+        "segment_predicted_none": 13
+      },
+      {
+        "label": "Ip Ownership Assignment",
+        "false_negatives": 13,
+        "segment_predicted_none": 9
+      },
+      {
+        "label": "Irrevocable Or Perpetual License",
+        "false_negatives": 18,
+        "segment_predicted_none": 9
+      },
+      {
+        "label": "Joint Ip Ownership",
+        "false_negatives": 5,
+        "segment_predicted_none": 3
+      },
+      {
+        "label": "License Grant",
+        "false_negatives": 69,
+        "segment_predicted_none": 58
+      },
+      {
+        "label": "Liquidated Damages",
+        "false_negatives": 16,
+        "segment_predicted_none": 12
+      },
+      {
+        "label": "Minimum Commitment",
+        "false_negatives": 40,
+        "segment_predicted_none": 34
+      },
+      {
+        "label": "Most Favored Nation",
+        "false_negatives": 5,
+        "segment_predicted_none": 3
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "false_negatives": 2,
+        "segment_predicted_none": 1
+      },
+      {
+        "label": "No-Solicit Of Employees",
+        "false_negatives": 3,
+        "segment_predicted_none": 3
+      },
+      {
+        "label": "Non-Compete",
+        "false_negatives": 15,
+        "segment_predicted_none": 12
+      },
+      {
+        "label": "Non-Disparagement",
+        "false_negatives": 6,
+        "segment_predicted_none": 5
+      },
+      {
+        "label": "Non-Transferable License",
+        "false_negatives": 25,
+        "segment_predicted_none": 18
+      },
+      {
+        "label": "Notice Period To Terminate Renewal",
+        "false_negatives": 7,
+        "segment_predicted_none": 2
+      },
+      {
+        "label": "Post-Termination Services",
+        "false_negatives": 54,
+        "segment_predicted_none": 43
+      },
+      {
+        "label": "Renewal Term",
+        "false_negatives": 6,
+        "segment_predicted_none": 3
+      },
+      {
+        "label": "Revenue/Profit Sharing",
+        "false_negatives": 38,
+        "segment_predicted_none": 37
+      },
+      {
+        "label": "Rofr/Rofo/Rofn",
+        "false_negatives": 36,
+        "segment_predicted_none": 30
+      },
+      {
+        "label": "Termination For Convenience",
+        "false_negatives": 21,
+        "segment_predicted_none": 19
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "false_negatives": 7,
+        "segment_predicted_none": 7
+      },
+      {
+        "label": "Uncapped Liability",
+        "false_negatives": 11,
+        "segment_predicted_none": 1
+      },
+      {
+        "label": "Volume Restriction",
+        "false_negatives": 11,
+        "segment_predicted_none": 11
+      },
+      {
+        "label": "Warranty Duration",
+        "false_negatives": 12,
+        "segment_predicted_none": 11
+      }
+    ],
+    "failing_labels": [
+      "Competitive Restriction Exception",
+      "Most Favored Nation",
+      "No-Solicit Of Customers",
+      "Third Party Beneficiary"
+    ],
+    "samples": [
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_negative",
+        "segment_id": "51_270",
+        "p": 0.15476123988628387,
+        "true": [
+          "Competitive Restriction Exception",
+          "Minimum Commitment",
+          "Non-Compete"
+        ],
+        "predicted": [],
+        "text": "6.2 Restrictions on the Parties.\n\n6.2.1 Restrictions on BLI. During the Term and for a period of [***] ([***]) months following the Term of this Agreement, other than pursuant to Sections 13.3.2 (Effects of Termination Based Upon Ginkgo's Buy-Down Election) or 13.3.3 (Effects of Termination Based Upon an Uncured Ginkgo Breach, Insolvency or Force Majeure Event), BLI shall not, and shall cause its Affiliates not to, directly or indirectly, itself or with or through a Third Party, develop, configure, customize, license, sell, provide or otherwise give access to the Beacon Platform or any [***] to, [***] or its Affiliates for any use; provided that this restriction shall terminate as set forth in Section 13.3 (Effects of Expiration or Termination) or if Ginkgo has not satisfied its Minimum Cumulative Purchase Commitments (as such may be adjusted under this Agreement) for a full Contract Year, including [***] as permitted under Section 7.2.2(a) (Minimum Cumulative Purchase Commitments) or Section 7.2.2(b)(iii) (Development Purchase Commitments); provided that BLI will provide written notice to Ginkgo within [***] ([***]) days of the end of any Contract Year with respect to which BLI believes that Ginkgo has not satisfied its Minimum Cumulative Purchase Commitment."
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_negative",
+        "segment_id": "296_9",
+        "p": 0.003828740445896983,
+        "true": [
+          "Competitive Restriction Exception",
+          "Exclusivity",
+          "License Grant"
+        ],
+        "predicted": [],
+        "text": "1.1 APPOINTMENT AS AGENT. NCB appoints NPC, and NPC agrees to serve, as NCB's sole agent (i) to provide authorization, processing and settlement services with respect to Visa and MasterCard transactions (\"Merchant Processing Services\") to merchants who desire to receive Merchant Processing Services from NCB or NPC (\"Merchants\") and (ii) to enter into contracts with merchants (\"Merchant Contracts\") for the provision of Merchant Processing Services as agent of NCB; provided, however, that nothing herein shall limit NPC's right to provide, as agent for other members of Visa and MasterCard, Merchant Processing Services to merchants who desire to receive such services from NCB or others. NCB agrees that NPC may use NCB's name and its BIN, ICA and any other Visa and MasterCard identification numbers to the extent necessary or appropriate to perform the Merchant Processing Services."
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_negative",
+        "segment_id": "326_11",
+        "p": 0.0010091339936479926,
+        "true": [
+          "Competitive Restriction Exception"
+        ],
+        "predicted": [],
+        "text": "(INTERNATIONAL TEST SYSTEMS RESERVES THE RIGHT TO CHANGE THE RETAIL         PRICE AT ANY TIME, WITH NOTICE TO COMWARE.)"
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_negative",
+        "segment_id": "326_13",
+        "p": 0.0015494013205170631,
+        "true": [
+          "Competitive Restriction Exception"
+        ],
+        "predicted": [],
+        "text": "SUBSEQUENT DISCOUNTS:\n\n         PRODUCT IDENTIFICATION     SUGGESTED RETAIL PRICE       DISCOUNT        PRICE TO COMWARE -------------------------------------------------------------------------------------------------                                                                                          CircuiTest 2000S           $5,995.00                       50%                 $2,997.50          CircuiTest 2100 Scanner    $2,995.00                       60%                 $1,198.00"
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_negative",
+        "segment_id": "464_83",
+        "p": 0.0014383941888809204,
+        "true": [
+          "Competitive Restriction Exception"
+        ],
+        "predicted": [],
+        "text": "2.20 Extract Requirements. SutroVax agrees to purchase all its requirements of Extract from Sutro in accordance with this Agreement, except to the extent SutroVax is allowed to purchase Extract from (a) Alternate Suppliers engaged by Sutro in accordance with Section 2.15 of this Agreement; (b) a CMO engaged or established and authorized by Sutro under Section 3.l(d) of the License Agreement; or (c) a CMO authorized by Sutro under Section 3.l(e) of the License Agreement. Manufacturing of Extracts in breach of this Section 2.20 shall be deemed a material breach of this Agreement and the License Agreement by SutroVax."
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_positive",
+        "segment_id": "11_107",
+        "p": 0.4875175356864929,
+        "true": [],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "Non-Compete"
+        ],
+        "text": "10.11  After Distributor has received Airspan's Confidential Information and know-how, it will be impossible to segregate Airspan's knowledge and know- how from other knowledge acquired independently by Distributor.  Accordingly, during the performance of this Agreement and for three (3) months after termination of services under this Agreement, Distributor will not offer services to third parties which compete with the services provided by Airspan under this Agreement, or otherwise use the knowledge acquired from Airspan in order to compete with Airspan or its customers.  Notwithstanding anything to the contrary above, Distributor is not precluded from any activities which concern product sectors or industries other than those that concern products or services similar to those offered by Airspan in connection with this Agreement.  Nothing in this paragraph will be construed to prevent Distributor from providing service to existing customers of Distributor which would result in their interruption of service to the public."
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_positive",
+        "segment_id": "146_55",
+        "p": 0.4401242434978485,
+        "true": [
+          "Exclusivity"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception"
+        ],
+        "text": "For media buying of non-television/video in the Calendar Year 2019 Advertising plan, Pfizer shall in good faith integrate the Product into Pfizer portfolio media planning and buying for non-television/video. (iii) The cost of all media buying of Advertising for the Product by or through Pfizer shall be equal to the actual cost of such activities billed to Pfizer (including any third party service fees incurred by Pfizer) and shall not include any markup, administrative fee or service charge. (iv) Subject to compliance by Pfizer with the terms of this Section 3.2(d), during the Term, Exact agrees (A) not to enter into any new binding arrangement with any media vendor for Advertising of the Product without the written consent of Pfizer, which consent shall not be unreasonably withheld, (B) not to meet with any advertising agency or media vendor to discuss any Advertising proposals for content development and creative direction of the Product, without providing Pfizer with a reasonable opportunity for a representative of Pfizer present and participate and (C) to promptly inform Pfizer if it enters into any arrangement with any advertising agency with respect to the Product. (v) Exact agrees that any binding commitment made by Pfizer pursuant to this Section 3.2(d) for media buying for the Product shall also be binding to Exact; provided that such commitment is consistent with the applicable Annual Marketing Plan and the 22"
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_positive",
+        "segment_id": "296_76",
+        "p": 0.5417912006378174,
+        "true": [],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees"
+        ],
+        "text": "1.       BUSINESSES GENERALLY NOT SOLICITED. NPC does not generally solicit          customers engaged in any of the following businesses, but in special          circumstances it sometimes accepts customers engaged in one of these          businesses. Such exceptions occur primarily when NPC acquires another          processor's customer base or when NPC enters into a processing          agreement with an ISO/MSP which maintains merchant customers engaged in          such businesses.          - Telemarketing (In-bound or out-bound)"
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_positive",
+        "segment_id": "300_120",
+        "p": 0.599782407283783,
+        "true": [
+          "Change Of Control",
+          "Minimum Commitment"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "Exclusivity",
+          "Liquidated Damages",
+          "Minimum Commitment",
+          "Most Favored Nation",
+          "Revenue/Profit Sharing",
+          "Rofr/Rofo/Rofn",
+          "Volume Restriction"
+        ],
+        "text": "(b) Licensor may terminate this Agreement:\n\n    (1)   Upon ninety (90) days prior written notice if Licensee does not enter            into Sublicenses and other agreements relating to the Licensed            Products with Redistributors and Customers that result in fees payable           to Licensor hereunder in an aggregate amount equal to or greater than            the Quota Amount for any year during the term hereof.  As used herein,           the term \"Quota Amount\" means $50,000 for each of the first and second           years of the original term of this Agreement and an amount agreed to            in writing by the parties hereto in respect of any subsequent one year           renewal term (provided that such amount equals or exceeds $50,000).             If Licensor fails to deliver notice of termination pursuant to this            subsection 14.2(b)(1) within six (6) months after the end of the term           to which such termination relates, Licensor will be deemed to have            waived such termination right in respect of such term (but not in            respect of subsequent terms); or"
+      },
+      {
+        "label": "Competitive Restriction Exception",
+        "kind": "false_positive",
+        "segment_id": "438_20",
+        "p": 0.6768671870231628,
+        "true": [],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "Non-Compete"
+        ],
+        "text": "13.4 The rights of the Company to terminate the Executive's employment under the terms of this Agreement apply even when such termination would or might cause the Executive to forfeit any entitlement to sick pay, permanent health insurance or other benefits. 14. Outside Activities and Interests 14.1 The Executive shall not during the employment except as a representative of the Company or with the Company's prior written consent (whether directly or indirectly, paid or unpaid) be employed, engaged, concerned or interested in any other actual or prospective business, organisation, occupation or profession. 14.2 Nothing in this Agreement shall prevent the Executive from holding an investment by way of shares or other securities to in any entity listed or dealt on a recognised stock exchange (a \"Permitted Investment\") provided always that during the term of the employment the Permitted Investment shall not constitute more than 3% of the issued share capital of the entity concerned . 15. Confidential Information 15.1 Without prejudice to the Executive's common law and fiduciary duties, the Executive shall not during employment or at any time after Termination and whether for their own benefit or for the benefit of any third party: 15.1.1 use any Confidential Information; or 15.1.2 disclose any Confidential Information to any person, company or other organisation whatsoever, except in the proper course of their duties, as required by law or as authorised by the Company in writing."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_negative",
+        "segment_id": "11_59",
+        "p": 0.24866287410259247,
+        "true": [
+          "Most Favored Nation"
+        ],
+        "predicted": [],
+        "text": "Page 7\n\nAirspan warrants that during the term of this Agreement, the prices at      which Airspan sells to Distributor products supplied under this Agreement      shall be no less favorable to the Distributor than those prices at which      Airspan sells, at substantially the same time in the United States, similar      products and pursuant to similar terms and conditions as those by which      Airspan sells Products to the Distributor under this Agreement.  Products      shall only be deemed similar if they provide like functionality.  The terms      and conditions shall only be deemed similar if the product is supplied      pursuant to an agreement or arrangement of similar duration and commitment,      provides for similar warranties and after service commitments, involves      similar spare part and support commitments, has the same payment and other      financial terms, and otherwise has similar terms and conditions."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_negative",
+        "segment_id": "51_228",
+        "p": 0.003081708215177059,
+        "true": [
+          "Most Favored Nation"
+        ],
+        "predicted": [],
+        "text": "(a) With respect to any [***], (i) there will be no increases from the per unit pricing set forth in Schedule 5.2.1 (Pricing Schedule) for at least the first [***] and (ii) the per unit pricing charged by BLI to Ginkgo at any time shall be no greater than the lowest of the (A) lowest price per unit charged by BLI or its Affiliates to any similarly situated Third Party customer (i.e. taking into account [***]) for such unit at any time in the [***] ([***]) months prior to the delivery of the applicable Purchase Order by Ginkgo or (B) the then- current List Price; provided, however, that in no event shall BLI be required to charge a price less than the cost of goods sold for such unit, as determined in accordance with United States generally accepted accounting principles, consistently applied."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_negative",
+        "segment_id": "131_54",
+        "p": 0.0019725835882127285,
+        "true": [
+          "Most Favored Nation"
+        ],
+        "predicted": [],
+        "text": "5.4. Partial Shipments; Pro Rata Allocation. Vendor reserves the right to supply against a Purchase Order by making partial shipments of the Products. In the event that Vendor is forced to allocate the distribution of the Products due to limited supply, Distributor shall be treated no less favorably than any other distributor and shall receive its pro rata allocation of the Products."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_negative",
+        "segment_id": "169_105",
+        "p": 0.4158000349998474,
+        "true": [
+          "Most Favored Nation"
+        ],
+        "predicted": [
+          "Rofr/Rofo/Rofn"
+        ],
+        "text": "7.2 Most Favored Nation. The Company shall immediately inform HOC and provide HOC with a copy of any other standstill provisions in any agreement pertaining to the matters set forth in this Article 6, entered into by the Company with another person subsequent to the date hereof, and notwithstanding delivery of such notice and a copy of any such provisions, HOC shall have the full benefit of any materially more favourable terms, in the opinion of HOC, contained in such standstill and Section 6.1 shall be deemed to be amended accordingly."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_negative",
+        "segment_id": "209_87",
+        "p": 0.5829318761825562,
+        "true": [
+          "Most Favored Nation",
+          "Rofr/Rofo/Rofn"
+        ],
+        "predicted": [
+          "Rofr/Rofo/Rofn"
+        ],
+        "text": "8.3. If, after the date of this Agreement and continuing as long as a Party is a partner, member, or shareholder of the Operating Company, the Joint Venture develops or completes the development of, or discovers, or acquires proprietary rights over, a process or product which at, or after, the time of its development, discovery or acquisition has, or might have, some application outside of the Field of Agreement, then the appropriate entity of the Joint Venture shall offer to license the use of the process or product (or the production thereof) for such application to each of the Parties on reasonable commercial terms (including, without limitation, the possible payment of royalties at market rates) taking into account the time and money spent by the Joint Venture and taking into account other relevant commercial factors. The grant of licenses to any third parties shall be the prerogative of the Board provided that no such license shall be granted at terms more favorable to the third party than were offered to the member(s) of such Party."
+      },
+      {
+        "label": "Most Favored Nation",
+        "kind": "false_positive",
+        "segment_id": "300_120",
+        "p": 0.7431226968765259,
+        "true": [
+          "Change Of Control",
+          "Minimum Commitment"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "Exclusivity",
+          "Liquidated Damages",
+          "Minimum Commitment",
+          "Most Favored Nation",
+          "Revenue/Profit Sharing",
+          "Rofr/Rofo/Rofn",
+          "Volume Restriction"
+        ],
+        "text": "(b) Licensor may terminate this Agreement:\n\n    (1)   Upon ninety (90) days prior written notice if Licensee does not enter            into Sublicenses and other agreements relating to the Licensed            Products with Redistributors and Customers that result in fees payable           to Licensor hereunder in an aggregate amount equal to or greater than            the Quota Amount for any year during the term hereof.  As used herein,           the term \"Quota Amount\" means $50,000 for each of the first and second           years of the original term of this Agreement and an amount agreed to            in writing by the parties hereto in respect of any subsequent one year           renewal term (provided that such amount equals or exceeds $50,000).             If Licensor fails to deliver notice of termination pursuant to this            subsection 14.2(b)(1) within six (6) months after the end of the term           to which such termination relates, Licensor will be deemed to have            waived such termination right in respect of such term (but not in            respect of subsequent terms); or"
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_negative",
+        "segment_id": "460_26",
+        "p": 0.3037400543689728,
+        "true": [
+          "No-Solicit Of Customers",
+          "Non-Compete"
+        ],
+        "predicted": [],
+        "text": "4.01     RESTRICTIONS.  Affiliate shall not, without the express written consent of  Network  1: i.           Contact  or  otherwise  deal directly with, VISA, MasterCard or the Member  Bank;  or ii.     Make  any representations with respect to Network 1, VISA, MasterCard or the  Member  Bank;  or iii.     Make  contact  with  or  contract  with  any vendor of Network 1 or its subsidiaries  including other Affiliate's, direct sponsored ISO/MSP's of Network 1/Member  Bank,  or  any merchants currently processing with Network 1 or Member Bank. iv.     Network  1  expressly  understands  and gives permission to Affiliate to contact  any  organization  that  Affiliate deems necessary to implement its ISO program."
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_negative",
+        "segment_id": "460_34",
+        "p": 0.624561607837677,
+        "true": [
+          "No-Solicit Of Customers"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "Liquidated Damages",
+          "Non-Compete",
+          "Post-Termination Services"
+        ],
+        "text": "5.03     EFFECT  OF  TERMINATION.  Upon termination of this Agreement, except in the  event  of  termination  due  to an uncured default by Affiliate pursuant to Section  5.02  [TERMINATION]A, Network 1 shall continue to pay to the Affiliate the Affiliate's Fee  described  in  Section  3.01  [AMOUNT]B for so long as Network 1 continues to process transactions  of the Merchants in accordance with Schedule B attached hereto and Affiliate  continues  to maintain the merchant accounts, provided, however, that no such Affiliate's Fees shall be earned or paid for any calendar month in which the  Affiliate's  Fee  does not exceed $500.  Upon termination due to an uncured default  by  Affiliate,  or  termination for cause pursuant to Section 5.02  [TERMINATION]D all Affiliates  fees  shall  cease  to  be  accrued  and  paid  immediately upon the occurrence  of  said  event. Additionally, upon termination of this contract for any  reason, all merchants recruited by Affiliate on behalf of Network 1 for any product  offered  through  Network  1,  Affiliate  shall  not approach, rewrite, pursue,  or  contract  with any current client for the purpose of obtaining said client as a new customer for Affiliate or any competing entity the Affiliate may be  in  contract  with.  Such  restriction shall also apply to Affiliate's past, current  and future officers, directors, sales representatives, and Contractors."
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_positive",
+        "segment_id": "53_114",
+        "p": 0.902657151222229,
+        "true": [
+          "Non-Compete"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees",
+          "Non-Compete"
+        ],
+        "text": "12\n\n\n\n\n\n(c) in the Restricted Territory, compete with the business of the Company or any Group Company either on your own account or for any person, firm or company directly or indirectly in competition with the Restricted Business by soliciting or endeavouring to solicit or entice the business or custom of any Restricted Customer or Prospective Customer and with whom you personally dealt in respect of Restricted Business in the pursuance of the employment hereunder in the twelve (12) months prior to the Termination Date;"
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_positive",
+        "segment_id": "91_36",
+        "p": 0.7219136953353882,
+        "true": [
+          "No-Solicit Of Employees"
+        ],
+        "predicted": [
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees"
+        ],
+        "text": "7.1 The Consultant covenants, undertakes and agrees with the Company that during the Term and for a period of one year from the date of expiration or termination of this Agreement for any reason whatsoever, it shall not, on its own behalf or on behalf of any person, whether directly or indirectly, in any capacity whatsoever, offer employment to or solicit the employment of or otherwise entice away from the employment of the Company or any of the Affiliated Companies, any individual who is employed or engaged by the Company or any of the Affiliated Companies at the date of expiration or termination of this Agreement or who was employed or engaged by the Company or any of the Affiliated Companies, within the one year period immediately preceding the date of expiration or termination of this Agreement, as applicable."
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_positive",
+        "segment_id": "131_92",
+        "p": 0.8607422709465027,
+        "true": [
+          "No-Solicit Of Employees"
+        ],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees"
+        ],
+        "text": "14.6. Non-Solicitation by Vendor. Vendor agrees that, without the prior written consent of the Distributor, for a period beginning from the date of this Agreement and ending three (3) years after the termination of this Agreement, neither Vendor nor any of its affiliates or representatives will: (1) employ or solicit to employ any of the employees of Distributor; or (2) encourage of the employees of the Distributor or its subsidiaries to leave the employment of Distributor; provided, however, this Section shall not apply to any such employee who has been terminated by or left the employment of Distributor prior to the Effective Date or, if employed by Distributor as of the Effective Date, any employee who has not been employed by Distributor for at least one (1) year after the end of such employment."
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_positive",
+        "segment_id": "134_55",
+        "p": 0.746726930141449,
+        "true": [],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees"
+        ],
+        "text": "(d)  any solicitation by Distributor for the sale of the Product to resellers      located outside the Territory;"
+      },
+      {
+        "label": "No-Solicit Of Customers",
+        "kind": "false_positive",
+        "segment_id": "431_77",
+        "p": 0.755246639251709,
+        "true": [],
+        "predicted": [
+          "Competitive Restriction Exception",
+          "No-Solicit Of Customers",
+          "No-Solicit Of Employees"
+        ],
+        "text": "The Company, MBE, affiliates of the Company and MBE, and the MBE Centers may each use the Customer Data for marketing and other purposes in accordance with a mutually agreed upon privacy policy and in accordance with any mutually agreed upon privacy policy displayed to customers in connection with the Service. Notwithstanding the foregoing, the Company agrees not to use any Customer Data to solicit any MBE-Generated Customers with respect to any services offered by the Company; provided, however, that the Company may use Customer Data to solicit such customers who have a shipping account with a carrier or with respect to services not offered by MBE and the MBE Centers. Notwithstanding the foregoing, MBE agrees not to use any Customer Data in any manner which would reasonably be expected to eliminate any Bounty Package payment to the Company hereunder."
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "kind": "false_negative",
+        "segment_id": "51_454",
+        "p": 0.002196892397478223,
+        "true": [
+          "Third Party Beneficiary"
+        ],
+        "predicted": [],
+        "text": "14.10 Third Party Beneficiaries. There are no Third Party beneficiaries under this Agreement, except to the extent a Third Party is indemnified pursuant to Article 12 (Indemnification; Insurance); provided that, in no event will any Third Party entitled to indemnification pursuant to Article 12 (Indemnification; Insurance) be allowed to enforce the terms thereof against a Party."
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "kind": "false_negative",
+        "segment_id": "62_132",
+        "p": 0.031705815345048904,
+        "true": [
+          "Third Party Beneficiary"
+        ],
+        "predicted": [],
+        "text": "Except as expressly provided in Section 8, this Agreement does not create any intended third party beneficiary rights."
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "kind": "false_negative",
+        "segment_id": "199_34",
+        "p": 0.0013582018436864018,
+        "true": [
+          "Third Party Beneficiary"
+        ],
+        "predicted": [],
+        "text": "7.       HOLD HARMLESS AND INDEMNIFICATION\n\n                  7.1 Each of the parties shall indemnify and hold harmless the other, and their respective partners, shareholders, officers, employees, agents and representatives (collectively, the \"Indemnitees\") from and against any and all claims, orders, damages, liabilities, costs and expenses, including reasonable attorney's fees, arising out of the other party's negligent actions or omissions with respect to this Agreement, or such party's wilful misconduct or breach of any representation, warranty or agreement in this Agreement applicable to it. Neither party shall have an obligation to indemnify or hold harmless an Indemnitees from any claim arising from or related to the Indemnitees negligence or misconduct. Each party hereto shall promptly notify the other of any claim or litigation to which the indemnity set forth in this paragraph applies. Each of the parties agree to defend all actions to which such indemnity applies and to conduct the defense thereof at its expense and by qualified counsel, which counsel shall be reasonably satisfactory to the Indemnitees. Each of the parties agree that the foregoing indemnities also apply for the benefit of the NFL (and its affiliates), South Florida Stadium Corporation, the owner and operator of Pro Player Stadium and their respective officials, officers, partners, agents and employees, who shall be deemed third party beneficiaries of this Agreement for the purpose of enforcing these indemnity obligations."
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "kind": "false_negative",
+        "segment_id": "209_175",
+        "p": 0.46794402599334717,
+        "true": [
+          "Third Party Beneficiary"
+        ],
+        "predicted": [],
+        "text": "21. MISCELLANEOUS PROVISIONS.\n\n21.1. THIRD PARTIES. Except as expressly stated herein with respect to members of each Party, no person or entity not a Party to this Agreement (including, without limitation, any employee of either Party or the Joint Venture) shall be a third-party beneficiary of any provision of this Agreement, and nothing contained herein shall be construed or deemed to confer any benefit or right upon any third party."
+      },
+      {
+        "label": "Third Party Beneficiary",
+        "kind": "false_negative",
+        "segment_id": "365_44",
+        "p": 0.002021306660026312,
+        "true": [
+          "Third Party Beneficiary"
+        ],
+        "predicted": [],
+        "text": "1. Upon the death of the Employee, proceeds shall be paid in one sum to the Owner, its successors or assigns, to the extent of its interest in the Policy as described in the Agreement. It is hereby provided that the Insurer may rely solely upon a statement from the Owner as to the amount of proceeds it is entitled to receive under this paragraph."
+      }
+    ]
+  }
+}

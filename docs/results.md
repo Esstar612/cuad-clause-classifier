@@ -551,6 +551,47 @@ Source: `python -m src.evaluate compare transformer-tuned transformer` (`data/pr
 ### Latency and cost
 Local MPS on an Apple M4 Pro, cost 0. Validation: batch 4.072 ms per segment; single segment median 8.52 ms, p95 16.41 ms (200 segments). Held-out batch runs: 3.324 ms per segment on test, 3.643 on shift. Truncated at 512 tokens: 4 test and 3 shift segments.
 
+## Int8 quantized tuned legal-BERT (Step 6d, 2026-12-26)
+PyTorch dynamic int8 quantization of every linear layer of the 6c model (`w-lr2e-5/epoch-4`), applied at load time, fp32 Rule B thresholds unchanged. CPU only, `qnnpack` engine, Darwin arm64, torch 2.14.0. Pre-registered in BUILD_LOG Step 6d before any int8 output. Figures Claude-run on 2026-12-26, not owner-pasted. Sources: `data/eval/transformer-tuned-int8.json`, `data/eval/compare_transformer-tuned-int8_vs_transformer-tuned.json`, `data/eval/quantize_bench.json`, `data/processed/quantize_profile.txt`.
+
+### Accuracy, int8 minus fp32 (paired, 10,000 resamples, secondary, 95% CI)
+
+| Scope and metric | fp32 | int8 | Difference [95% CI] | Criterion A (point at least -0.010, lower bound at least -0.020) |
+|---|---|---|---|---|
+| test, Rule A, macro-F1 | 0.6695 | 0.6572 | -0.0123 [-0.0280, +0.0021] | fails |
+| test, Rule A, micro-F1 | 0.6886 | 0.6837 | -0.0049 [-0.0150, +0.0050] | passes |
+| shift, Rule C, macro-F1 | 0.5449 | 0.5116 | -0.0333 [-0.0571, -0.0096] | fails |
+| shift, Rule C, micro-F1 | 0.5763 | 0.5510 | -0.0253 [-0.0442, -0.0046] | fails |
+
+Flags agree with fp32 on 97.2% of test segments and 97.0% of shift segments (99.9% of segment-label pairs); the largest probability change is 0.81 on test and 0.91 on shift.
+
+### Speed, size and memory (20 validation contracts, 2 CPU threads as on Cloud Run, tokenization included)
+
+| | fp32 | int8 |
+|---|---|---|
+| Per-document latency, p50 / p95 | 2,411 / 6,155 ms | 13,480 / 30,425 ms |
+| Per segment, mean | 30.31 ms | 156.28 ms |
+| Single segment, median / p95 | 30.77 / 64.62 ms | 59.89 / 259.73 ms |
+| Serialized weights | 438.1 MB | 181.5 MB (0.414x) |
+| RSS after load / after scoring / peak | 817 / 1,312 / 1,901 MB | 984 / 922 / 1,783 MB |
+
+Criterion B (int8 p50 at most fp32 / 1.5) fails: int8 is 5.6 times slower.
+
+### Where the time goes (torch.profiler, one 60-segment validation contract, self CPU time)
+
+| Operator group | fp32 | int8 |
+|---|---|---|
+| Linear layers | 1,347.7 ms (41.1%) | 16,260.5 ms (88.8%) |
+| Attention | 971.5 ms (29.7%) | 790.0 ms (4.3%) |
+| GELU | 444.1 ms (13.6%) | 547.0 ms (3.0%) |
+| Other (copies, adds, quantize and min/max for int8) | 394.7 ms (12.0%) | 588.2 ms (3.2%) |
+| Layer norm | 113.2 ms (3.5%) | 114.1 ms (0.6%) |
+| Tokenization | 4.9 ms (0.1%) | 8.0 ms (0.0%) |
+| Total | 3,276.2 ms | 18,307.9 ms |
+
+### Decision
+Not served. Both pre-registered gates fail on this machine, so `SERVICE_TUNED_PRECISION` stays `fp32` (set `int8` to serve the quantized model). The speed result is specific to `qnnpack` on Apple Silicon; Cloud Run's x86 CPUs use different int8 kernels and were not measured, and any x86 run would also have to repeat the accuracy check, since the kernels differ. Linear layers and attention are 71% of fp32 time, so a smaller encoder (distillation) or shorter inputs would cut more than int8 can here.
+
 ## Open model on Fireworks (Step 6b)
 Pre-registered 2026-09-29 before any Fireworks call (BUILD_LOG Step 6b, commit a799527). The prices were amended to the model page before any call (f0d385c); nothing else changed. Question: can an open-weights model, served by Fireworks under the frozen LLM protocol with no prompt iteration of its own, match Claude and Gemini? Every other model's results were known when the design was fixed; no DeepSeek output was.
 

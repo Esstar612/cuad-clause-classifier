@@ -1,0 +1,11 @@
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (582 > 512). Running this sequence through the model will result in indexing errors
+=== val: 11656 segments, 97 contracts; truncated 9; 39.732 ms/segment ===
+{'n_labels': 33, 'segments': 11656, 'macro_f1': 0.5582, 'micro_f1': 0.6343, 'macro_ap': 0.5494, 'none_segments': 10320, 'none_fp_rate': 0.0198}
+against fp32: flags agree on 97.2804% of segments and 99.9038% of segment-label pairs; flips 130 on, 240 off; max |p difference| 0.9413
+=== test: 9378 segments, 96 contracts; truncated 4; 35.345 ms/segment ===
+{'n_labels': 33, 'segments': 9378, 'macro_f1': 0.6015, 'micro_f1': 0.6673, 'macro_ap': 0.6073, 'none_segments': 8167, 'none_fp_rate': 0.0217}
+against fp32: flags agree on 97.2169% of segments and 99.9008% of segment-label pairs; flips 150 on, 157 off; max |p difference| 0.8076
+=== shift: 4584 segments, 28 contracts; truncated 3; 36.501 ms/segment ===
+{'n_labels': 32, 'segments': 4584, 'macro_f1': 0.4079, 'micro_f1': 0.5091, 'macro_ap': 0.4816, 'none_segments': 3971, 'none_fp_rate': 0.0285}
+against fp32: flags agree on 96.9895% of segments and 99.8982% of segment-label pairs; flips 63 on, 91 off; max |p difference| 0.9064
+Run `python -m src.evaluate model transformer-tuned-int8` and `python -m src.evaluate compare transformer-tuned-int8 transformer-tuned`.

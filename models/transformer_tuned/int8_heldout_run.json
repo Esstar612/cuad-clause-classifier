@@ -1,0 +1,1 @@
+{"started_utc": "2026-12-26T06:24:37+00:00", "model_version": "w-lr2e-5/epoch-4|d51fe0f8601b|int8-dynamic", "engine": "qnnpack", "completed_utc": "2026-12-26T06:40:42+00:00"}
