@@ -43,6 +43,8 @@ def settings(env=os.environ) -> dict:
     return {"url": env.get("SEARCH_URL", "").strip(),
             "index": env.get("SEARCH_INDEX", "clause-review-contracts").strip(),
             "api_key": env.get("SEARCH_API_KEY", "").strip() or None,
+            "ca_fingerprint": env.get("SEARCH_CA_FINGERPRINT", "").strip() or None,
+            "ca_certs": env.get("SEARCH_CA_CERTS", "").strip() or None,
             "index_reviews": env.get("SEARCH_INDEX_REVIEWS", "0") == "1"}
 
 
@@ -51,7 +53,9 @@ def client_from_env(env=os.environ):
     if not s["url"]:
         return None
     from elasticsearch import Elasticsearch
-    return Elasticsearch(s["url"], api_key=s["api_key"], request_timeout=10, retry_on_timeout=True, max_retries=2)
+    tls = {k: v for k, v in (("ssl_assert_fingerprint", s["ca_fingerprint"]), ("ca_certs", s["ca_certs"])) if v}
+    return Elasticsearch(s["url"], api_key=s["api_key"], request_timeout=10, retry_on_timeout=True, max_retries=2,
+                         **tls)
 
 
 def ensure_index(client, index: str, recreate: bool = False) -> None:

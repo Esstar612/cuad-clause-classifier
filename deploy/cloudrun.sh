@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the image with Cloud Build and deploy it to Cloud Run (Step 8).
 # Usage: PROJECT=<gcp project> REGION=us-central1 [SERVICE_CORS_ORIGINS=https://x.vercel.app] deploy/cloudrun.sh
+# Search: also set SEARCH_URL, SEARCH_CA_FINGERPRINT, SEARCH_API_KEY_SECRET and VPC_SUBNET (see README).
 set -euo pipefail
 : "${PROJECT:?set PROJECT}" "${REGION:?set REGION}"
 cd "$(git rev-parse --show-toplevel)"
@@ -10,9 +11,19 @@ gcloud builds submit --project "$PROJECT" --region "$REGION" --tag "$image" .
 digest="$(gcloud artifacts docker images describe "$image" --project "$PROJECT" --format='value(image_summary.digest)')"
 echo "image ${image%%:*}@${digest}"
 
+env="SERVICE_CORS_ORIGINS=${SERVICE_CORS_ORIGINS:-}"
+search_flags=()
+if [[ -n "${SEARCH_URL:-}" ]]; then
+  : "${SEARCH_API_KEY_SECRET:?set SEARCH_API_KEY_SECRET}" "${VPC_SUBNET:?set VPC_SUBNET}"
+  env+="|SEARCH_URL=${SEARCH_URL}|SEARCH_INDEX=${SEARCH_INDEX:-clause-review-contracts}"
+  env+="|SEARCH_CA_FINGERPRINT=${SEARCH_CA_FINGERPRINT:-}|SEARCH_INDEX_REVIEWS=${SEARCH_INDEX_REVIEWS:-0}"
+  search_flags=(--set-secrets "SEARCH_API_KEY=${SEARCH_API_KEY_SECRET}:latest"
+    --network "${VPC_NETWORK:-default}" --subnet "$VPC_SUBNET" --vpc-egress private-ranges-only)
+fi
+
 gcloud run deploy clause-review-api --project "$PROJECT" --region "$REGION" \
   --image "${image%%:*}@${digest}" \
   --cpu 2 --memory 8Gi --max-instances 3 --min-instances 0 --concurrency 4 --timeout 900 --cpu-boost \
   --allow-unauthenticated \
-  --set-env-vars "^|^SERVICE_CORS_ORIGINS=${SERVICE_CORS_ORIGINS:-}"
+  --set-env-vars "^|^${env}" ${search_flags[@]+"${search_flags[@]}"}
 gcloud run services describe clause-review-api --project "$PROJECT" --region "$REGION" --format='value(status.url)'

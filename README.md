@@ -127,7 +127,30 @@ The indexer needs `data/processed/segments.parquet` (rebuilt from the raw data w
 - `GET /search`: `q` (words, `"a phrase"`, `-exclude`), repeatable `label`, `contract_type`, `source` (`cuad` or `review`), `model`, `split`; `page`, `size` (at most 50). Returns contracts with their best matching segments (`highlights` are HTML-escaped with `<mark>` tags), totals, and facet counts by clause type, contract type and source.
 - `GET /search/status`: whether search is on, reachable, and how many segments are indexed.
 - `POST /classify` with `"index": true` (and optional `title`, `contract_type`) also indexes the reviewed contract with its flags, as source `review`. This stores the contract text in Elasticsearch, so it is refused unless the server sets `SEARCH_INDEX_REVIEWS=1`.
-- Settings: `SEARCH_URL`, `SEARCH_INDEX` (default `clause-review-contracts`), `SEARCH_API_KEY` (for a secured cluster), `SEARCH_INDEX_REVIEWS` (default `0`).
+- Settings: `SEARCH_URL`, `SEARCH_INDEX` (default `clause-review-contracts`), `SEARCH_API_KEY` (for a secured cluster), `SEARCH_CA_FINGERPRINT` (SHA-256 of the cluster's HTTP CA, pinned in place of normal certificate checks) or `SEARCH_CA_CERTS` (path to the CA file), `SEARCH_INDEX_REVIEWS` (default `0`).
+
+### Production search
+
+Elasticsearch 9.2 runs on one e2-small VM, `clause-search` in us-central1-a (security on, single node, 1 GB heap, 10 GB disk with a daily snapshot kept 7 days). It has no external IP: Cloud Run reaches it through Direct VPC egress on the `default` subnet, and a firewall rule admits tcp:9200 only from that subnet. The service's read-only API key is the Secret Manager secret `clause-search-api-key`; the `elastic` password is `clause-search-elastic-password`. To deploy with search:
+
+```
+PROJECT=cuad-clause-classifier REGION=us-central1 \
+SEARCH_URL=https://10.128.0.41:9200 SEARCH_API_KEY_SECRET=clause-search-api-key VPC_SUBNET=default \
+SEARCH_CA_FINGERPRINT=12:B3:A8:CE:A5:04:2E:00:0E:E1:FA:67:76:76:85:54:38:62:43:1D:94:46:4C:DF:AC:47:43:6A:6E:8A:6F:7B \
+deploy/cloudrun.sh
+```
+
+This adds `--set-secrets SEARCH_API_KEY=clause-search-api-key:latest --network default --subnet default --vpc-egress private-ranges-only`. The read-only key cannot index reviewed contracts, so `SEARCH_INDEX_REVIEWS=1` needs a key that can also write to the index.
+
+To reindex, open a tunnel and run the indexer with a key that can manage the index (create one as `elastic`, and invalidate it afterwards):
+
+```
+gcloud compute ssh clause-search --zone us-central1-a --tunnel-through-iap -- -N -L 19200:localhost:9200
+SEARCH_URL=https://localhost:19200 SEARCH_CA_FINGERPRINT=<as above> SEARCH_API_KEY=<loader key> \
+  python -m scripts.search_index --model gemini --recreate
+```
+
+The VM has no route to the internet, so package updates need a temporary external IP (`gcloud compute instances add-access-config`, then `delete-access-config`). The `elasticsearch` package is held at 9.2.8.
 
 ## Deploying
 

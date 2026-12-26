@@ -37,6 +37,17 @@ def test_settings_off_without_url():
     assert search.settings(ON)["index_reviews"] is True
 
 
+def test_client_pins_ca_fingerprint_or_file(monkeypatch):
+    seen = []
+    monkeypatch.setattr("elasticsearch.Elasticsearch", lambda url, **kw: seen.append((url, kw)))
+    search.client_from_env({"SEARCH_URL": "https://es:9200", "SEARCH_API_KEY": "k", "SEARCH_CA_FINGERPRINT": "AB:CD"})
+    search.client_from_env({"SEARCH_URL": "https://es:9200", "SEARCH_CA_CERTS": "/ca.crt"})
+    search.client_from_env(ON)
+    assert seen[0][1]["ssl_assert_fingerprint"] == "AB:CD" and seen[0][1]["api_key"] == "k"
+    assert seen[1][1]["ca_certs"] == "/ca.crt" and "ssl_assert_fingerprint" not in seen[1][1]
+    assert "ca_certs" not in seen[2][1] and "ssl_assert_fingerprint" not in seen[2][1]
+
+
 def test_build_query_filters_and_text():
     body = search.build_query(q='indemnify "gross negligence"', labels=["Uncapped Liability", "Insurance"],
                               contract_types=["Supply"], page=3, size=500)
