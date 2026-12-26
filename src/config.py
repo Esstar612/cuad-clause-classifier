@@ -93,16 +93,13 @@ DRIFT_PRIMARY_SETS = ("shift:Franchise", "shift:Transportation")
 # Human-readable split file (tracked in git)
 SPLITS_CSV = DATA_DIR / "splits" / "contract_splits.csv"
 
-# LLM classifiers (Step 3). Prices are USD per 1M tokens. Gemini prices are the paid tier,
-# Standard, confirmed by the user on ai.google.dev/gemini-api/docs/pricing (page dated
-# 2026-09-24). They hold through 2026-12-31 and double on 2027-01-01 (1.50 / 7.50 / 0.15):
-# any Gemini run after 2026 needs these updated.
+# Prices are USD per 1M tokens; Gemini's are the paid Standard tier from 2027-01-01 (0.75 / 3.75 / 0.075 before).
 LLM_MODELS = {
     "claude": {"provider": "anthropic", "model_id": "claude-sonnet-5",
                "price_in": 2.00, "price_out": 10.00, "price_cache_read": 0.20,
                "price_cache_write": 2.50, "effort": "low", "max_tokens": 8000},
     "gemini": {"provider": "google", "model_id": "gemini-3.8-flash",
-               "price_in": 0.75, "price_out": 3.75, "price_cache_read": 0.075,
+               "price_in": 1.50, "price_out": 7.50, "price_cache_read": 0.15,
                "price_cache_write": 0.0, "thinking_level": "low", "max_tokens": 8000},
     # Step 6b: Fireworks serverless Standard tier (model page, 2026-09-29)
     "fireworks-deepseek": {"provider": "fireworks", "model_id": "accounts/fireworks/models/deepseek-v4p1-flash",
@@ -164,6 +161,11 @@ TUNED_RUNS = {"u-lr2e-5": {"pos_weight": False, "lr": 2e-5}, "u-lr5e-5": {"pos_w
               "w-lr2e-5": {"pos_weight": True, "lr": 2e-5}, "w-lr5e-5": {"pos_weight": True, "lr": 5e-5}}
 TUNED_SELECTION_TIE = 0.005
 
+# Int8 dynamic quantization of the tuned model (Step 6d): CPU benchmark settings, Cloud Run runs --cpu 2
+QUANTIZE_THREADS = 2
+QUANTIZE_BENCH_CONTRACTS = 20
+QUANTIZE_BENCH_PASSES = 3
+
 # Review service (Step 7). High-recall thresholds and extraction checks are validation-only.
 HIGH_RECALL_TARGET = 0.90            # per-label validation recall; never above the Rule B threshold
 PDF_MIN_PAGE_CHARS = 20              # a page with less extracted text goes to OCR
@@ -172,6 +174,9 @@ PDF_MAX_OCR_PAGES = 50               # per request; the extraction measurement r
 EXTRACTION_OCR_SAMPLE = 10           # validation contracts OCR'd in full for the extraction measurement
 SERVICE_DIR = MODELS_DIR / "service"
 SERVICE_LEDGER = LLM_CACHE_DIR / "service_ledger.jsonl"   # separate from the research ledger
+
+
+SERVICE_MODES = ("local", "shadow", "llm")
 
 
 def service_settings(env=os.environ) -> dict:
@@ -183,7 +188,22 @@ def service_settings(env=os.environ) -> dict:
             "max_upload_mb": float(env.get("SERVICE_MAX_UPLOAD_MB", "20")),
             "max_text_chars": int(env.get("SERVICE_MAX_TEXT_CHARS", "1000000")),
             "cors_origins": tuple(o.strip() for o in env.get("SERVICE_CORS_ORIGINS", "").split(",") if o.strip()),
-            "require_all_models": env.get("SERVICE_REQUIRE_ALL_MODELS", "0") == "1"}
+            "require_all_models": env.get("SERVICE_REQUIRE_ALL_MODELS", "0") == "1",
+            "tuned_precision": env.get("SERVICE_TUNED_PRECISION", "fp32"),
+            "mode": _choice(env.get("SERVICE_MODE", "local"), SERVICE_MODES, "SERVICE_MODE"),
+            "primary_model": env.get("SERVICE_PRIMARY_MODEL", TUNED_MODEL_NAME),
+            "llm_model": env.get("SERVICE_LLM_MODEL", "gemini"),
+            "llm_timeout_s": float(env.get("SERVICE_LLM_TIMEOUT_S", "60")),
+            "llm_concurrency": int(env.get("SERVICE_LLM_CONCURRENCY", "2")),
+            "database_url": env.get("DATABASE_URL", "").strip() or None,
+            "predlog_store_text": env.get("PREDLOG_STORE_TEXT", "0") == "1",
+            "predlog_queue_size": int(env.get("PREDLOG_QUEUE_SIZE", "1000"))}
+
+
+def _choice(value: str, allowed: tuple[str, ...], name: str) -> str:
+    if value not in allowed:
+        raise ValueError(f"{name}={value!r}: expected one of {', '.join(allowed)}")
+    return value
 
 
 _SERVICE = service_settings()
@@ -194,6 +214,22 @@ SERVICE_MAX_UPLOAD_MB = _SERVICE["max_upload_mb"]
 SERVICE_MAX_TEXT_CHARS = _SERVICE["max_text_chars"]
 SERVICE_CORS_ORIGINS = _SERVICE["cors_origins"]
 SERVICE_REQUIRE_ALL_MODELS = _SERVICE["require_all_models"]   # on in the deployed image: a failed model fails startup
+SERVICE_TUNED_PRECISION = _SERVICE["tuned_precision"]
+SERVICE_MODE = _SERVICE["mode"]
+SERVICE_PRIMARY_MODEL = _SERVICE["primary_model"]
+SERVICE_LLM_MODEL = _SERVICE["llm_model"]
+SERVICE_LLM_TIMEOUT_S = _SERVICE["llm_timeout_s"]
+SERVICE_LLM_CONCURRENCY = _SERVICE["llm_concurrency"]
+DATABASE_URL = _SERVICE["database_url"]
+PREDLOG_STORE_TEXT = _SERVICE["predlog_store_text"]
+PREDLOG_QUEUE_SIZE = _SERVICE["predlog_queue_size"]
 
 # Deployment (Step 8)
 DEPLOY_PARITY_CONTRACTS = 20         # validation contracts sent to the deployed service
+
+# MCP server
+MCP_DEFAULT_SERVICE_URL = "https://clause-review-api-128190849177.us-central1.run.app"
+MCP_SERVICE_URL = os.environ.get("CLAUSE_REVIEW_URL", MCP_DEFAULT_SERVICE_URL).rstrip("/")
+MCP_TIMEOUT_S = 150.0                # the Cloud Run service takes about a minute to start after a quiet spell
+MCP_DEFAULT_MODEL = "transformer-tuned"
+CLAUSE_DEFINITIONS = ROOT_DIR / "web" / "clauses.json"

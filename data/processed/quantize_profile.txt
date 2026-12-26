@@ -1,0 +1,66 @@
+Contract 57: 60 validation segments, 2 CPU threads, one pass after a warm-up pass
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 23575.37it/s]
+USDT:2026-12-26 02:05:58 12382:37466311 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-26 02:06:01 12382:37466311 SyncActivityProfilerHandler.cpp:46] profiler_stop
+
+=== fp32: self CPU time 3276.2 ms, by group ===
+linear layers       1347.7 ms   41.1%
+attention            971.5 ms   29.7%
+gelu                 444.1 ms   13.6%
+other                394.7 ms   12.0%
+layer norm           113.2 ms    3.5%
+tokenization           4.9 ms    0.1%
+embeddings             0.0 ms    0.0%
+
+=== fp32: top operators by self CPU time ===
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                    Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                             aten::addmm        41.12%        1.347s        49.37%        1.618s      21.859ms            74  
+aten::_scaled_dot_product_flash_atten...        29.56%     968.323ms        29.56%     968.513ms      80.709ms            12  
+                              aten::gelu        13.55%     444.065ms        13.55%     444.065ms      37.005ms            12  
+                             aten::copy_         8.25%     270.395ms         8.25%     270.395ms       3.512ms            77  
+                 aten::native_layer_norm         3.37%     110.545ms         3.38%     110.719ms       4.429ms            25  
+                               aten::add         2.74%      89.797ms         2.74%      89.797ms       3.207ms            28  
+                             aten::where         0.75%      24.568ms         1.50%      49.087ms       2.045ms            24  
+                      aten::index_select         0.20%       6.691ms         0.20%       6.703ms       2.234ms             3  
+                                tokenize         0.15%       4.895ms         0.15%       4.895ms       4.895ms             1  
+      aten::scaled_dot_product_attention         0.10%       3.223ms        30.41%     996.387ms      83.032ms            12  
+                        aten::layer_norm         0.08%       2.649ms         3.46%     113.368ms       4.535ms            25  
+                       aten::bitwise_and         0.04%       1.365ms         0.04%       1.365ms     682.394us             2  
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 3.276s
+
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 23021.08it/s]
+[W1226 02:06:01.348635000 qlinear_dynamic.cpp:251] Warning: Currently, qnnpack incorrectly ignores reduce_range when it is set to true; this may change in a future release. (function operator())
+USDT:2026-12-26 02:06:20 12382:37466311 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-26 02:06:39 12382:37466311 SyncActivityProfilerHandler.cpp:46] profiler_stop
+
+=== int8: self CPU time 18307.9 ms, by group ===
+linear layers      16260.5 ms   88.8%
+attention            790.0 ms    4.3%
+other                588.2 ms    3.2%
+gelu                 547.0 ms    3.0%
+layer norm           114.1 ms    0.6%
+tokenization           8.0 ms    0.0%
+embeddings             0.0 ms    0.0%
+
+=== int8: top operators by self CPU time ===
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                    Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+               quantized::linear_dynamic        88.82%       16.261s        91.32%       16.718s     225.919ms            74  
+aten::_scaled_dot_product_flash_atten...         4.29%     785.896ms         4.29%     786.130ms      65.511ms            12  
+                              aten::gelu         2.99%     547.035ms         2.99%     547.035ms      45.586ms            12  
+                               aten::min         1.18%     215.451ms         1.18%     216.010ms       2.919ms            74  
+               aten::quantize_per_tensor         0.70%     128.311ms         0.70%     128.311ms       1.734ms            74  
+                 aten::native_layer_norm         0.62%     113.685ms         0.62%     113.948ms       4.558ms            25  
+                               aten::max         0.61%     111.922ms         0.61%     112.253ms       1.517ms            74  
+                               aten::add         0.54%      97.996ms         0.54%      97.996ms       3.500ms            28  
+                             aten::where         0.13%      23.404ms         0.26%      46.937ms       1.956ms            24  
+                                tokenize         0.04%       8.045ms         0.04%       8.045ms       8.045ms             1  
+                      aten::index_select         0.03%       5.908ms         0.03%       5.917ms       1.972ms             3  
+      aten::scaled_dot_product_attention         0.02%       4.084ms         4.45%     813.853ms      67.821ms            12  
+----------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 18.308s
+

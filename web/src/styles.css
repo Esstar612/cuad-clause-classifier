@@ -217,7 +217,7 @@ table.cmp button.rowbtn:focus-visible { outline: 2px solid var(--accent); outlin
   .start { grid-template-columns: 1fr; padding: 28px 16px 56px; }
   .hero h1 { font-size: 32px; }
   .shell { display: flex; flex-direction: column; }
-  .left { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; gap: 14px; position: static; height: auto; overflow: visible; }
+  .left { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; gap: 14px; position: static; align-self: stretch; height: auto; overflow: visible; }
   .left .found-list { flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; gap: 6px !important; }
   .left .found-list .ct { width: auto; flex: none; border: 1px solid var(--line); }
   .left .nf-sec, .left .about { display: none; }

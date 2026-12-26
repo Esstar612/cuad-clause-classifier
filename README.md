@@ -67,9 +67,10 @@ src/            library code; src/config.py holds the seed, paths and every sett
   llm/          LLM classifiers, prompts, cache, budget
 tests/          pytest suite (CPU only, no downloads, no API calls)
 service/        FastAPI review service
-web/            static front end for the review service (deployed on Vercel)
+clause_mcp/     MCP server that lets AI agents call the review service
+web/            React front end for the review service (Vite, TypeScript; deployed on Vercel)
 deploy/         Cloud Run and GKE deploy scripts, Kubernetes manifests
-scripts/        code review, service check, deployment parity check, clause definitions
+scripts/        code review, service check, deployment parity check, clause definitions, search indexer
 docs/           plan, results, labeling schema, saved plan reviews, images
 data/           processed outputs, predictions, evaluation JSON (raw data is not committed)
 models/         frozen model metadata and thresholds (weights are not committed)
@@ -109,6 +110,118 @@ Open http://localhost:8000 to paste text or upload a PDF, or use the JSON API: `
 
 DeepSeek spend has its own ledger, capped at `SERVICE_LLM_CAP_USD` ($5 by default) and at the project's $150 total. A request is refused before any call if its worst case exceeds `SERVICE_REQUEST_CAP_USD` ($0.50 by default, about 65 windows of 10 segments); a retry after an unparsable reply can take one request to about twice that. Other settings: `SERVICE_MODELS`, `SERVICE_MAX_UPLOAD_MB`.
 
+### Prediction log and LLM serving modes
+
+With `DATABASE_URL` set (any PostgreSQL), every review request is logged in the background: request id, time, endpoint, mode, model and version, operating point, the SHA-256 and length of the input, HTTP status, latency, input vocabulary percentile, and for each model run its status, latency, cost and every flagged clause (label, score, span). Contract text is not stored unless `PREDLOG_STORE_TEXT=1`. Writes go through a bounded queue on one thread: a database outage drops log records (counted in `GET /health`) and never fails a prediction. Without `DATABASE_URL` nothing is logged. The schema (`src/predlog_schema.sql`) is applied on first connection, or with `python -m src.predlog init`.
+
+`SERVICE_MODE` decides what requests for `SERVICE_PRIMARY_MODEL` (`transformer-tuned` by default) get:
+
+- `local` (default): the local model, as before.
+- `shadow`: the local model answers; `SERVICE_LLM_MODEL` (`gemini` by default: test micro-F1 0.7506 against 0.6886 for the tuned legal-BERT, Rule A, `data/eval/`) runs the same document in the background, with its frozen prompt, batch size and Rule B thresholds, and its predictions are logged next to the local ones. Needs `DATABASE_URL`, `GEMINI_API_KEY`, and spends against `SERVICE_LLM_CAP_USD`.
+- `llm`: the LLM answers. On no answer within `SERVICE_LLM_TIMEOUT_S` (60 s by default), an error, the spend cap, a missing operating point, or any segment without a parsable answer, the local model answers instead; the response carries `fallback` and the log records the failed attempt. At most `SERVICE_LLM_CONCURRENCY` (2) LLM calls run at once; past that, requests fall back.
+
+Reports, run locally with `DATABASE_URL` pointing at the log:
+
+```
+python -m scripts.predlog_report --days 7        # volume, latency percentiles, label rates, drift against validation
+python -m scripts.shadow_agreement --days 30     # shadow outcomes, latency, cost, agreement per label (kappa)
+```
+
+The drift table compares each label's live flag rate with the same model version's validation predictions at Rule B and marks |z| >= 3; validation uses CUAD's segments, so a change in segment length alone can move it.
+
+## MCP server for AI agents
+
+`clause_mcp/` is a [Model Context Protocol](https://modelcontextprotocol.io) server, built on the official MCP Python SDK, that lets an AI agent (Claude Code, Claude Desktop or any MCP client) use the classifier. Its tools:
+
+| Tool | What it does |
+|---|---|
+| `review_contract` | Takes contract text, a model (`transformer-tuned` by default, or `baseline`) and an operating point (`balanced` or `high_recall`). Returns each flagged segment with its character span, its text, and each label with its model score and plain-English meaning, plus the segments that were not classified and the service's notices. |
+| `list_clause_types` | The 33 clause types with their meanings (CUAD's own category descriptions). |
+| `explain_label` | The meaning of one clause type; matching ignores case and spacing, and an unknown name gets the closest matches. |
+| `list_models` | The served models, their versions, operating points, held-out F1 and the service limits. |
+
+By default it calls the live review service on Cloud Run; set `CLAUSE_REVIEW_URL` (or pass `--url`) to use another, such as `http://localhost:8000`. The first call after a quiet spell can take about a minute while Cloud Run starts. With `--local` (or `CLAUSE_REVIEW_LOCAL=1`) it runs the review service in its own process instead, which needs the full install and the trained artifacts, like the service itself, and keeps contract text on the machine.
+
+Install, from the repository root. The full install (`pip install -r requirements.txt` and `pip install -e . --no-deps`, as in Reproducing) includes the MCP SDK. Calling the live service needs only:
+
+```
+python -m venv .venv && source .venv/bin/activate
+pip install -e . --no-deps
+pip install "mcp>=2.4,<3" httpx
+```
+
+Add it to Claude Code (stdio):
+
+```
+claude mcp add clause-review -- "$PWD/.venv/bin/clause-review-mcp"
+claude mcp add clause-review -e CLAUSE_REVIEW_LOCAL=1 -- "$PWD/.venv/bin/clause-review-mcp"   # or this, to run the models locally
+```
+
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS), with the absolute path to the checkout:
+
+```json
+{
+  "mcpServers": {
+    "clause-review": {
+      "command": "/path/to/CCC/.venv/bin/clause-review-mcp",
+      "env": {"CLAUSE_REVIEW_URL": "https://clause-review-api-128190849177.us-central1.run.app"}
+    }
+  }
+}
+```
+
+Over Streamable HTTP instead of stdio:
+
+```
+clause-review-mcp --transport streamable-http --port 8765
+claude mcp add --transport http clause-review http://127.0.0.1:8765/mcp
+```
+
+It listens on 127.0.0.1 by default and has no authentication, so keep it on a trusted machine. `python -m clause_mcp` is the same as `clause-review-mcp`. The tests (`pytest tests/test_mcp_server.py`) mock the HTTP service and call the tools through an in-process MCP client.
+
+## Searching contracts (optional)
+
+Full-text search across contracts, filtered by predicted clause type, with highlighted matches. It is off unless `SEARCH_URL` is set; every search endpoint then answers 503. A match is one segment: `q=indemnify&label=Uncapped Liability` finds segments flagged Uncapped Liability whose text mentions indemnify (stemmed, so "indemnifying" counts; quote a phrase to match it exactly), grouped by contract. Clause types are model predictions, not lawyer review, and a contract that is not returned is not cleared.
+
+```
+docker compose up -d elasticsearch                                   # local single node on 127.0.0.1:9200
+export SEARCH_URL=http://localhost:9200
+python -m scripts.search_index --model gemini --recreate             # val, test and shift contracts with their predictions
+uvicorn service.app:app --port 8000 --workers 1
+curl 'localhost:8000/search?q=indemnify&label=Uncapped%20Liability'
+docker compose down
+```
+
+The indexer needs `data/processed/segments.parquet` (rebuilt from the raw data with `src.build_segments`) and a model's saved held-out predictions; train contracts have none and are not indexed. Open http://localhost:8000/search/page for a minimal search form.
+
+- `GET /search`: `q` (words, `"a phrase"`, `-exclude`), repeatable `label`, `contract_type`, `source` (`cuad` or `review`), `model`, `split`; `page`, `size` (at most 50). Returns contracts with their best matching segments (`highlights` are HTML-escaped with `<mark>` tags), totals, and facet counts by clause type, contract type and source.
+- `GET /search/status`: whether search is on, reachable, and how many segments are indexed.
+- `POST /classify` with `"index": true` (and optional `title`, `contract_type`) also indexes the reviewed contract with its flags, as source `review`. This stores the contract text in Elasticsearch, so it is refused unless the server sets `SEARCH_INDEX_REVIEWS=1`.
+- Settings: `SEARCH_URL`, `SEARCH_INDEX` (default `clause-review-contracts`), `SEARCH_API_KEY` (for a secured cluster), `SEARCH_CA_FINGERPRINT` (SHA-256 of the cluster's HTTP CA, pinned in place of normal certificate checks) or `SEARCH_CA_CERTS` (path to the CA file), `SEARCH_INDEX_REVIEWS` (default `0`).
+
+### Production search
+
+Elasticsearch 9.2 runs on one e2-small VM, `clause-search` in us-central1-a (security on, single node, 1 GB heap, 10 GB disk with a daily snapshot kept 7 days). It has no external IP: Cloud Run reaches it through Direct VPC egress on the `default` subnet, and a firewall rule admits tcp:9200 only from that subnet. The service's read-only API key is the Secret Manager secret `clause-search-api-key`; the `elastic` password is `clause-search-elastic-password`. To deploy with search:
+
+```
+PROJECT=cuad-clause-classifier REGION=us-central1 \
+SEARCH_URL=https://10.128.0.41:9200 SEARCH_API_KEY_SECRET=clause-search-api-key VPC_SUBNET=default \
+SEARCH_CA_FINGERPRINT=12:B3:A8:CE:A5:04:2E:00:0E:E1:FA:67:76:76:85:54:38:62:43:1D:94:46:4C:DF:AC:47:43:6A:6E:8A:6F:7B \
+deploy/cloudrun.sh
+```
+
+This adds `--set-secrets SEARCH_API_KEY=clause-search-api-key:latest --network default --subnet default --vpc-egress private-ranges-only`. The read-only key cannot index reviewed contracts, so `SEARCH_INDEX_REVIEWS=1` needs a key that can also write to the index.
+
+To reindex, open a tunnel and run the indexer with a key that can manage the index (create one as `elastic`, and invalidate it afterwards):
+
+```
+gcloud compute ssh clause-search --zone us-central1-a --tunnel-through-iap -- -N -L 19200:localhost:9200
+SEARCH_URL=https://localhost:19200 SEARCH_CA_FINGERPRINT=<as above> SEARCH_API_KEY=<loader key> \
+  python -m scripts.search_index --model gemini --recreate
+```
+
+The VM has no route to the internet, so package updates need a temporary external IP (`gcloud compute instances add-access-config`, then `delete-access-config`). The `elasticsearch` package is held at 9.2.8.
+
 ## Deploying
 
 The image bakes in the frozen baseline and the selected tuned legal-BERT checkpoint (`.gcloudignore` lists what is uploaded; check it with `gcloud meta list-files-for-upload .`). With a GCP project, the Cloud Run, Artifact Registry, Cloud Build and Kubernetes Engine APIs enabled, and an Artifact Registry repository `cuad`:
@@ -119,7 +232,14 @@ python -m scripts.deploy_parity --url <service url> --target cloudrun      # par
 PROJECT=<project> REGION=us-central1 deploy/gke.sh check                    # temporary GKE cluster: deploy, parity, delete
 ```
 
-The front end in `web/` is static: point `web/config.js` at the service URL, deploy the folder (for example to Vercel with `web` as the root directory), and set `SERVICE_CORS_ORIGINS` on the service to the front end's origin. The deployment serves the baseline and the tuned legal-BERT (`SERVICE_MODELS`); a model whose frozen artifacts fail their check stops the container from starting (`SERVICE_REQUIRE_ALL_MODELS=1`).
+The front end in `web/` is a Vite build of static files. The service URL is in `web/src/config.ts` (or set `VITE_API_URL` at build time); deploy the folder to Vercel with `web` as the root directory (`web/vercel.json` runs `npm ci` and `npm run build` and serves `dist/`), and set `SERVICE_CORS_ORIGINS` on the service to the front end's origin. Locally, with Node 20 or later:
+
+```
+cd web && npm install
+npm run dev                                   # http://localhost:5173, calls the service on localhost:8000
+VITE_API_URL=/api API_PROXY_TARGET=<service url> npm run dev   # proxies to a deployed service instead
+npm test && npm run typecheck && npm run lint
+``` The deployment serves the baseline and the tuned legal-BERT (`SERVICE_MODELS`); a model whose frozen artifacts fail their check stops the container from starting (`SERVICE_REQUIRE_ALL_MODELS=1`).
 
 ## Data and license
 

@@ -1,0 +1,89 @@
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 15757.16it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 19144.68it/s]
+[W1226 01:43:42.969316000 qlinear_dynamic.cpp:251] Warning: Currently, qnnpack incorrectly ignores reduce_range when it is set to true; this may change in a future release. (function operator())
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (628 > 512). Running this sequence through the model will result in indexing errors
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (628 > 512). Running this sequence through the model will result in indexing errors
+{
+  "engine": "qnnpack",
+  "threads": 2,
+  "machine": "Darwin arm64",
+  "torch": "2.14.0",
+  "contracts": [
+    20,
+    32,
+    34,
+    48,
+    57,
+    148,
+    206,
+    218,
+    224,
+    253,
+    296,
+    300,
+    329,
+    347,
+    350,
+    357,
+    399,
+    407,
+    443,
+    470
+  ],
+  "passes": 3,
+  "segments_per_pass": 1721,
+  "method": "CPU, 2 threads, tokenization included, model loaded and warmed",
+  "models": {
+    "fp32": {
+      "version": "w-lr2e-5/epoch-4|d51fe0f8601b",
+      "document": {
+        "n": 60,
+        "p50_ms": 2411.0493540065363,
+        "p95_ms": 6155.3815812687335,
+        "mean_ms_per_segment": 30.313979864284452
+      },
+      "single_segment": {
+        "method": "single-segment: one predict_proba call per segment, model loaded, CPU, 2 threads, tokenization included, model loaded and warmed",
+        "n": 200,
+        "median_ms": 30.769520963076502,
+        "p95_ms": 64.61620691115968
+      },
+      "serialized_state_dict_mb": 438.096463,
+      "safetensors_mb": 438.054004,
+      "memory": {
+        "rss_after_load_mb": 817.109375,
+        "rss_after_scoring_mb": 1311.65625,
+        "peak_rss_mb": 1901.359375
+      }
+    },
+    "int8": {
+      "version": "w-lr2e-5/epoch-4|d51fe0f8601b|int8-dynamic",
+      "document": {
+        "n": 60,
+        "p50_ms": 13479.755395965185,
+        "p95_ms": 30425.176097202315,
+        "mean_ms_per_segment": 156.28158782959022
+      },
+      "single_segment": {
+        "method": "single-segment: one predict_proba call per segment, model loaded, CPU, 2 threads, tokenization included, model loaded and warmed",
+        "n": 200,
+        "median_ms": 59.88722952315584,
+        "p95_ms": 259.72845380892977
+      },
+      "serialized_state_dict_mb": 181.502655,
+      "memory": {
+        "rss_after_load_mb": 984.328125,
+        "rss_after_scoring_mb": 921.875,
+        "peak_rss_mb": 1782.578125
+      }
+    }
+  },
+  "ratios": {
+    "document_p50_speedup": 0.17886447366309194,
+    "document_p95_speedup": 0.20231211026038198,
+    "single_segment_median_speedup": 0.513791023696951,
+    "size_int8_over_fp32": 0.4142983802176919,
+    "rss_after_load_int8_over_fp32": 1.2046467157472034
+  }
+}
+Wrote /Users/owner/workspace/worktrees/ccc-int8-erran/data/eval/quantize_bench.json

@@ -3257,3 +3257,303 @@ None.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Step 6d, int8 quantized tuned legal-BERT pre-registered and code placed (before any int8 output)
+
+### What we built
+- `src/quantize.py`: PyTorch dynamic int8 quantization (`torch.ao.quantization.quantize_dynamic`, `qint8`) of every `nn.Linear` in the selected 6c model (`w-lr2e-5/epoch-4`), applied at load time to the frozen fp32 weights. Embeddings and layer norms stay fp32. Commands: `predict` (validation, test and shift, once), `bench` (latency, size, memory), `profile` (torch.profiler on one validation contract).
+- `src/transformer.py`: `predict_proba` takes an optional device, so the quantized model runs on CPU on a machine that has MPS.
+- `SERVICE_TUNED_PRECISION` (`fp32` default, `int8`): the service serves the int8 model under the same name `transformer-tuned`, with version `<fp32 version>|int8-dynamic`, the fp32 Rule B and high-recall thresholds, and the held-out figures of `data/eval/transformer-tuned-int8.json` in `/models`.
+- `tests/test_quantize.py`.
+
+### Decisions made
+- No new trained artifact and nothing retuned: the int8 model reuses the fp32 Rule B and high-recall thresholds, so any difference is the quantization alone.
+  - Alternatives considered: retuning Rule B thresholds on validation for the int8 model; saving the quantized weights as a second artifact.
+  - Why rejected: retuning mixes a threshold change into the comparison; a second artifact adds a file to version and ship, while quantizing at load takes seconds and is deterministic from the frozen weights.
+- Dynamic quantization only, no ONNX Runtime.
+  - Alternatives considered: ONNX export with ONNX Runtime int8; static quantization with a calibration set.
+  - Why rejected: ONNX Runtime is a new dependency and a second inference path to keep in parity with the evaluated one; static quantization needs calibration data and per-layer observers for a first measurement.
+- Engine: the best available of `x86`, `fbgemm`, `qnnpack`. This machine (Darwin arm64, torch 2.14) offers only `qnnpack`; Cloud Run (x86) would use `x86`. The kernels differ, so every int8 number here holds for `qnnpack` on this machine, and the Step 8 parity check must pass on an int8 image before it is served.
+- `torch.ao.quantization` prints a deprecation notice (migration to torchao) in torch 2.14; it is used as is, since torchao is not a declared dependency.
+
+### Pre-registered rules (fixed before any int8 prediction, latency or size number exists)
+- Runs: `python -m src.quantize predict` once, on validation, test and shift, CPU, default threads. The fp32 reference is the saved 6c prediction files (computed on MPS); the run also prints flag agreement against them per split.
+- Evaluation: `python -m src.evaluate model transformer-tuned-int8` and `python -m src.evaluate compare transformer-tuned-int8 transformer-tuned` (paired, secondary rows, 95% intervals).
+- Criterion A, accuracy: on each of test Rule A macro-F1, test Rule A micro-F1, shift Rule C macro-F1 and shift Rule C micro-F1, int8 minus fp32 has a point difference of at least -0.010 and a 95% paired lower bound of at least -0.020.
+- Criterion B, speed: on 20 validation contracts drawn with the project seed, 2 CPU threads (Cloud Run runs `--cpu 2`), tokenization included, models loaded and warmed, 3 passes with fp32 and int8 interleaved per contract: int8 median per-document latency at most fp32's divided by 1.5.
+- Criterion C, size (reported, not a gate): serialized int8 state dict against fp32.
+- Criterion D, memory (reported, not a gate): resident memory after load and after scoring the 20 contracts, each precision in a fresh process.
+- Decision rule: the int8 model is recommended for serving if A and B both pass. The default stays `fp32` in this step either way; switching the deployed default needs the Step 8 parity check on Cloud Run.
+- Profiler (descriptive): self CPU time by operator group on the median-length contract of the 20, fp32 and int8.
+
+### Numbers measured
+None yet.
+
+### Problems hit and how we solved them
+None yet.
+
+### Surprises in the data or results
+None yet.
+
+### Resume-worthy
+none
+
+## 2026-12-26: MCP server for AI agents
+
+### What we built
+- `clause_mcp/`: an MCP server on the official MCP Python SDK (`mcp` 2.4.1) with four read-only tools: `review_contract` (flagged segments with span, text, label, score and the label's CUAD description, plus unscored segments and the service notices), `list_clause_types`, `explain_label` and `list_models`.
+- Two backends behind the same HTTP calls: the deployed service (default, `CLAUSE_REVIEW_URL`, else the Cloud Run URL in `src/config.py`) and `--local`, which runs `service.app` in process through an ASGI transport, so both return exactly what the service returns.
+- Transports: stdio (default) and Streamable HTTP (`--transport streamable-http`, 127.0.0.1:8765).
+- `pyproject.toml`: an `mcp` extra and a `clause-review-mcp` console script; `requirements.txt` regenerated with `mcp` and its 9 new dependencies, no existing pin changed.
+- `tests/test_mcp_server.py`: the HTTP service mocked with `httpx.MockTransport`, tools called through the SDK's in-process client, and local mode run against the stub service from `tests/test_service.py`.
+
+### Decisions made
+- Call the service's JSON API rather than import the models.
+  - Alternatives considered: loading the predictors in the MCP process always.
+  - Why rejected: it needs the trained artifacts and torch on every agent's machine; calling the service needs only `mcp` and `httpx`. Local mode stays available for text that must not leave the machine.
+- Local mode goes through the service app itself.
+  - Alternatives considered: calling `src.infer` directly.
+  - Why rejected: it would copy the service's validation, thresholds and notices, which could then drift from what the deployed service returns.
+- Label meanings come from `web/clauses.json` (CUAD's category descriptions), the file the front end already uses.
+  - Alternatives considered: writing plain-English summaries.
+  - Why rejected: new wording would be unchecked text describing what a clause type means; CUAD's own descriptions are the labeling standard.
+- HTTP timeout 150 s, the front end's wake limit, since Cloud Run takes about a minute to start after a quiet spell.
+- In local mode, service startup writes to stderr, since stdout carries the stdio protocol.
+
+### Numbers measured
+- Test suite: 271 passed, 43 skipped.
+  - Command: `pytest tests -q`
+- Smoke test over stdio against the live service: a two-paragraph governing-law and assignment text came back with Governing Law on characters 0 to 70 and Anti-Assignment on 72 to 165, model version `w-lr2e-5/epoch-4|d51fe0f8601b`.
+
+### Problems hit and how we solved them
+None.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+MCP server that lets AI agents run the contract clause classifier, against the live service or fully local.
+
+## 2026-12-26: Step 4c, validation error analysis for the 6a transformer, the 6c successor and DeepSeek (post-hoc, from saved predictions)
+
+### What we built
+- `scripts/error_analysis.py`: error totals (false positives split by whether the segment has any true label; false negatives split by whether the model predicted nothing), confused pairs counted for all six models, per-label validation precision, recall and F1, Rule B thresholds, and worked examples from the seeded samples `src.evaluate` saved. It stops if a recorded confused pair differs from the saved predictions.
+- `docs/results.md`: the error analysis section for the three models without one, with a six-model comparison. `docs/plan.md`: 4c.
+- `tests/test_error_analysis.py`.
+
+### Decisions made
+- Built from the saved validation predictions and `error_analysis_val` in `data/eval/*.json`, with no model loaded and no API call; the DeepSeek predictions were complete, so nothing had to be regenerated.
+  - Alternatives considered: rerunning `src.evaluate model NAME`, which rewrites `data/eval/NAME.json`.
+  - Why rejected: the recorded files already hold the validation error analysis; rewriting them would change committed evaluation outputs for no new information.
+- Validation only, as in Step 4a; test errors are not examined.
+
+### Numbers measured
+- Error totals on validation (false positives, share on segments with no true label; false negatives, share where the model predicted nothing; failing labels):
+  - transformer (6a): 933, 0.262; 714, 0.737; 11.
+  - transformer-tuned (6c): 518, 0.573; 577, 0.731; 2.
+  - fireworks-deepseek (6b): 544, 0.798; 562, 0.701; 2.
+  - baseline 515, 0.643; 691, 0.832; 4. claude 445, 0.746; 599, 0.730; 3. gemini 464, 0.787; 514, 0.696; 1.
+- Rule B threshold median: 6a 0.190, 6c 0.750, DeepSeek 0.500.
+- Largest confused pairs: 6a License Grant also predicted Exclusivity 47, Expiration Date also predicted Change Of Control 35; 6c License Grant also predicted Affiliate License 48, Non-Transferable License also predicted Affiliate License 33; DeepSeek License Grant also predicted Affiliate License 9, Cap On Liability also predicted Uncapped Liability 8.
+  - Command: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`
+  - File: `data/processed/error_analysis.txt`
+  - Claude-run on 2026-12-26, not owner-pasted.
+
+### Problems hit and how we solved them
+None.
+
+### Surprises in the data or results
+- The 6a transformer's false positives are mostly on segments that already carry a label (74%), unlike every other model (20% to 43%): term and renewal clauses also flagged with rare labels whose Rule B thresholds are 0.020 to 0.070. One validation term clause carries 8 predicted labels against 1 true.
+- DeepSeek on Gemini's frozen prompt reproduces Gemini's error profile almost exactly (false positives on unlabeled segments 0.798 against 0.787; false negatives with no prediction 0.701 against 0.696).
+- One 6c false positive (53_114, No-Solicit Of Customers on a clause about soliciting a company's customers, labeled Non-Compete only) may be a label-overlap case; it is not relabeled and not added to `docs/labeling_schema.md` without review.
+
+### Resume-worthy
+none
+
+## 2026-12-26: Contract search (Elasticsearch)
+
+### What we built
+- `src/search.py`: index mapping and settings in code, document builders for CUAD contracts (predicted clauses, lawyer labels kept alongside) and for reviewed contracts, bulk indexing, and the search query (full text, clause-type and metadata filters, results grouped by contract with highlighted matches and facet counts).
+- `scripts/search_index.py`: indexes the val, test and shift contracts of one model's saved held-out predictions (`--model`, default `gemini`; `--recreate`).
+- Service: `GET /search`, `GET /search/status`, `GET /search/page` (minimal form), and an opt-in `"index": true` on `POST /classify` that indexes the reviewed contract with its flags.
+- `docker-compose.yml`: single-node Elasticsearch 9.2.4 on 127.0.0.1:9200, security off, for local use only.
+- `tests/test_search.py` (14 tests, client mocked) and `tests/test_search_integration.py` (4 tests, skipped unless `SEARCH_TEST_URL` points at a local Elasticsearch).
+- New dependency `elasticsearch>=9,<10`; lock file regenerated. New settings: `SEARCH_URL`, `SEARCH_INDEX`, `SEARCH_API_KEY`, `SEARCH_INDEX_REVIEWS`.
+
+### Decisions made
+- One document per segment, grouped by contract at query time (collapse on `contract_id`).
+  - Alternatives considered: one document per contract with clause types as a list.
+  - Why rejected: "an Uncapped Liability clause mentioning indemnify" needs the clause type and the words in the same segment; a contract-level document would match a contract that mentions indemnify anywhere and has the clause elsewhere.
+- CUAD contracts are indexed only from saved held-out predictions (val, test, shift), at the balanced operating point.
+  - Alternatives considered: scoring train contracts with a served model at index time.
+  - Why rejected: train predictions would be in-sample, and the indexer would need model weights; it reads only committed predictions and the local segments file.
+- Indexing a reviewed contract needs both `"index": true` on the request and `SEARCH_INDEX_REVIEWS=1` on the server.
+  - Alternatives considered: index every review when search is on.
+  - Why rejected: it stores contract text, and the public demo would let any visitor write to the index.
+- Text uses the English analyzer, with a standard-analyzer subfield for quoted phrases (`quote_field_suffix`); terms are ANDed.
+- Search is off when `SEARCH_URL` is unset, and an unreachable cluster gives 503 on search without affecting classification.
+
+### Numbers measured
+- Indexed 25,618 segments from 221 contracts (gemini, val/test/shift), about 3 seconds against a local single node.
+  - Command: `SEARCH_URL=http://localhost:9201 python -m scripts.search_index --model gemini --recreate`
+- Example queries on that index (contracts / segments): `q=indemnify`, label Uncapped Liability: 10 / 10; `q="most favored"`, label Most Favored Nation: 2 / 2; `q=terminate change of control`, label Change Of Control, type License: 3 / 3; label Non-Compete, split shift: 11 / 26.
+  - Command: `src.search.search` against the same index.
+- Tests: 277 passed, 47 skipped; integration 4 passed against Elasticsearch 9.2.4 in a container.
+  - Command: `pytest tests -q`; `SEARCH_TEST_URL=http://localhost:9201 pytest tests/test_search_integration.py -q`
+
+### Problems hit and how we solved them
+- Bulk indexing with a refresh per chunk took about 54 seconds for the full index; one refresh after the bulk load brought it to about 3.
+
+### Surprises in the data or results
+- Some CUAD segments start with EDGAR page furniture ("-22-", "Source: ... S-1/A"), which shows up in highlight fragments.
+
+### Resume-worthy
+Elasticsearch search across contracts by predicted clause type and full text, with highlighted matches, behind the review service.
+
+## 2026-12-26: React front end replaces the static page
+
+### What we built
+- `web/` is now a Vite, React and TypeScript app with the same screens, copy and stylesheet as the static page it replaces (`web/app.js`, `web/config.js`, removed): start screen with PDF upload or pasted text, cold-start notice while the scaled-to-zero service wakes, loading state with cancel, the contract as a document with flags in place and collapsible unflagged text, flag sidebar, keyboard navigation (J, K, U, C), high-recall warning, model comparison, CSV and JSON export, copy, phone layout.
+- State lives in one store (`web/src/review.ts`) read through `useSyncExternalStore`; pure helpers (`web/src/text.ts`) hold the slicing, grouping and export logic. The API contract is unchanged: `GET /models`, `POST /classify`, `POST /classify/pdf`.
+- `web/clauses.json` stays where `scripts/build_clause_definitions.py` writes it and `src/fresh/build.py` reads it; the app imports it at build time instead of fetching it.
+- `web/vercel.json` sets the Vercel build (`npm ci`, `npm run build`, output `dist/`), so a push deploys as before with `web` as the root directory. The Vercel Web Analytics snippet and `/_vercel/insights/script.js` stay in `web/index.html` and pass through the build unchanged.
+- Component and unit tests with Vitest and Testing Library (`web/src/App.test.tsx`, `web/src/text.test.ts`), fetch mocked, no network.
+- Phone layout fix: the flags column kept the desktop `align-self: start`, so on narrow screens it sized to its widest row and the page scrolled sideways (961 px wide at a 390 px viewport, measured in headless Chrome, same on the old page). It now stretches to the screen width.
+
+### Decisions made
+- Vite over Next.js.
+  - Alternatives considered: Next.js on Vercel.
+  - Why rejected: the page is a client-only tool over a separate Cloud Run API, with no server rendering, routes or server code to host. Vite builds the same kind of static files Vercel already served, keeps the Python image untouched (`web/` stays out of `.gcloudignore`'s upload), and adds no server runtime.
+- An external store with plain functions, mirroring the old page's actions, instead of component state spread across hooks.
+  - Alternatives considered: `useReducer`, or `useState` with refs.
+  - Why rejected: several actions chain requests (compare fetches the missing model, then opens), and each needs the latest state after an await; a store read synchronously avoids stale closures.
+- `VITE_API_URL` and a dev proxy (`API_PROXY_TARGET`) for running against a deployed service locally; the default URL logic is the old `config.js`'s.
+
+### Numbers measured
+- Claude-run on 2026-12-26: 20 tests passed in 2 files.
+  - Command: `cd web && npm test`
+- Claude-run on 2026-12-26: production bundle 268.01 kB JavaScript (83.63 kB gzip), 17.98 kB CSS (4.58 kB gzip).
+  - Command: `cd web && npm run build`
+
+### Problems hit and how we solved them
+- Checked in headless Chrome against the live Cloud Run API through the dev proxy: pasted text and an uploaded PDF reviewed with the baseline, high recall, comparison with the tuned legal-BERT, and the phone layout.
+- The code review script (`scripts/review.sh`) was not run, since it calls a paid model.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+Rebuilt the review UI in React and TypeScript (Vite) with component tests, deployed as static files on Vercel against a Cloud Run model API.
+
+## 2026-12-26: Prediction log in PostgreSQL, and LLM serving in shadow and llm modes
+
+### What we built
+- `src/predlog.py`, `src/predlog_schema.sql`: every review request (`/classify`, `/classify/pdf`, `/review`) is logged to PostgreSQL when `DATABASE_URL` is set. Tables: `prediction_request` (id, time, endpoint, mode, requested and served model, operating point, input SHA-256, characters or PDF bytes, HTTP status, error, fallback reason, latency, vocabulary percentile), `model_run` (role served, shadow or llm_attempt; model and version; status; latency; cost; segment counts) and `flagged_clause` (segment, span, label, score). One background thread writes through a bounded queue; after a failed connection it waits 30 s before reconnecting. Off when `DATABASE_URL` is unset.
+- `src/serving.py` and `service/app.py`: `SERVICE_MODE` `local` (unchanged), `shadow` (local answers, the LLM runs in the background and is logged) or `llm` (the LLM answers, with a timeout, falling back to the local model). It applies to requests for `SERVICE_PRIMARY_MODEL` (`transformer-tuned`); other models are served as before.
+- `src/infer.py`: the DeepSeek predictor generalized to any frozen LLM (`llm_predictor`), so Gemini is served through the same frozen prompt, batch size, Rule B thresholds, service ledger and cache as the evaluated runs. One service ledger per process is shared by every LLM.
+- `scripts/predlog_report.py` (volume, latency percentiles, label rates, label drift against validation, vocabulary percentile) and `scripts/shadow_agreement.py` (shadow outcomes, latency, cost, per-label positive agreement and kappa).
+- The image now carries `models/gemini/`, CUAD's JSON (label definitions for the prompt) and the processed segments (v3 retrieval examples), and a writable `data/llm_cache/`. `deploy/cloudrun.sh` passes `SERVICE_MODE`, `SERVICE_LLM_TIMEOUT_S` and optional Secret Manager secrets.
+- Tests: `tests/test_predlog.py`, `tests/test_serving.py`, `tests/test_service_modes.py`, `tests/test_predlog_report.py`, and `tests/test_predlog_postgres.py` (runs only with `PREDLOG_TEST_DATABASE_URL`).
+
+### Decisions made
+- Contract text is not stored; only its SHA-256 and length (`PREDLOG_STORE_TEXT=1` keeps it).
+  - Alternatives considered: storing the text for error analysis.
+  - Why rejected: contracts are confidential; the hash still finds repeated documents.
+- A schema SQL file applied idempotently on first connection, not a migration tool.
+  - Alternatives considered: Alembic.
+  - Why rejected: three tables and no ORM; a migration tool adds SQLAlchemy for no current need.
+- `llm` mode falls back for the whole document when any segment has no parsable answer, or the operating point is missing for the LLM (Gemini has no high-recall thresholds).
+  - Alternatives considered: mixing LLM and local answers per segment.
+  - Why rejected: the two models' thresholds and errors differ; a mixed document matches neither evaluated model.
+- Shadow runs need `DATABASE_URL`; without it the LLM is not called.
+- Gemini is the default LLM: its recorded test Rule A micro-F1 is 0.7506 against 0.6886 for the tuned legal-BERT (`data/eval/gemini.json`, `data/eval/transformer-tuned.json`). No new evaluation was run; agreement in shadow mode is descriptive, not a held-out result.
+- The drift reference is the served version's validation predictions at Rule B, never test.
+
+### Numbers measured
+- Tests (Claude-run on 2026-12-26): 298 passed, 43 skipped, with `PREDLOG_TEST_DATABASE_URL` set to a local PostgreSQL 18.3; 296 passed, 45 skipped without it.
+  - Command: `PREDLOG_TEST_DATABASE_URL=postgresql://... pytest tests -q`
+- Gemini predictor loaded offline from the frozen artifacts (Claude-run on 2026-12-26) with version `gemini-3.8-flash|prompt v3 8ec29d0ea6ca|thresholds 9cf165579892`, the same as `data/predictions/gemini_val.parquet`. No API call was made.
+
+### Problems hit and how we solved them
+- The prompt reads CUAD's JSON and the v3 examples read the processed segments, neither of which was in the image; both are now copied in.
+- Cloud Run throttles CPU outside requests, which would stall background log writes and shadow calls; the deploy script adds `--no-cpu-throttling` when the mode is not `local`.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+Prediction logging in PostgreSQL with shadow-mode LLM serving, timeout fallback to a local model, and drift and agreement reports.
+
+## 2026-12-26: Step 6d, int8 quantized tuned legal-BERT measured once (Step 6d complete; not recommended for serving)
+
+All figures in this entry are Claude-run on 2026-12-26, not owner-pasted.
+
+### What we built
+- Nothing new. The pre-registered runs used the code committed with the Step 6d pre-registration.
+
+### Decisions made
+- The int8 model is not recommended for serving: criteria A and B both fail. `SERVICE_TUNED_PRECISION` stays `fp32` by default; the switch is kept so a later x86 measurement can reuse it.
+  - Alternatives considered: retuning thresholds for the int8 model on validation; measuring on x86 under emulation.
+  - Why rejected: retuning was ruled out before the run; emulated x86 timing does not represent Cloud Run's CPUs.
+
+### Numbers measured
+- Held-out run, int8 against the saved fp32 predictions (same Rule B thresholds), CPU, `qnnpack`, Darwin arm64, torch 2.14.0:
+  - Validation: 11,656 segments; flags agree on 97.2804% of segments and 99.9038% of segment-label pairs; 130 flags on, 240 off; max |p difference| 0.9413.
+  - Test: 9,378 segments; 97.2169% and 99.9008%; 150 on, 157 off; max |p difference| 0.8076.
+  - Shift: 4,584 segments; 96.9895% and 99.8982%; 63 on, 91 off; max |p difference| 0.9064.
+  - Command: `python -m src.quantize predict`
+  - File: `data/processed/quantize_predict.txt`
+- Int8 held-out scores: test Rule A macro-F1 0.6572 [0.6274, 0.6836], micro-F1 0.6837 [0.6585, 0.7103]; shift Rule C macro-F1 0.5116 [0.4639, 0.5683], micro-F1 0.5510 [0.5067, 0.5963]; pooled ECE on test 0.0100 [0.0090, 0.0115].
+  - Command: `python -m src.evaluate model transformer-tuned-int8 | tee data/processed/eval_transformer-tuned-int8.txt`
+  - File: `data/eval/transformer-tuned-int8.json`
+- Criterion A, int8 minus fp32, paired, point [95% CI]: test Rule A macro-F1 -0.0123 [-0.0280, +0.0021] (fails: point below -0.010 and lower bound below -0.020); test Rule A micro-F1 -0.0049 [-0.0150, +0.0050] (passes); shift Rule C macro-F1 -0.0333 [-0.0571, -0.0096] (fails); shift Rule C micro-F1 -0.0253 [-0.0442, -0.0046] (fails). None false-positive rate: test -0.0048 [-0.0068, -0.0031], shift -0.0058 [-0.0103, -0.0004]. **A fails.**
+  - Command: `python -m src.evaluate compare transformer-tuned-int8 transformer-tuned | tee data/processed/eval_compare_transformer-tuned-int8_transformer-tuned.txt`
+  - File: `data/eval/compare_transformer-tuned-int8_vs_transformer-tuned.json`
+- Criterion B, 20 validation contracts (1,721 segments a pass), 3 passes, 2 CPU threads: per-document latency fp32 p50 2,411.0 ms, p95 6,155.4 ms (30.31 ms a segment); int8 p50 13,479.8 ms, p95 30,425.2 ms (156.28 ms a segment). Int8 speed-up 0.179x at p50 (5.6 times slower). Single segment (200 validation segments): fp32 median 30.77 ms, p95 64.62 ms; int8 median 59.89 ms, p95 259.73 ms. **B fails.**
+- Criterion C, size: serialized state dict 438.1 MB fp32 (safetensors 438.1 MB) against 181.5 MB int8, ratio 0.414.
+- Criterion D, memory, fresh process each: RSS after load 817.1 MB fp32 against 984.3 MB int8 (int8 is quantized from the loaded fp32 weights); after scoring the 20 contracts 1,311.7 against 921.9 MB; peak 1,901.4 against 1,782.6 MB.
+  - Command: `python -m src.quantize bench | tee data/processed/quantize_bench.txt`
+  - File: `data/eval/quantize_bench.json`
+- Profiler, contract 57 (60 validation segments), 2 threads, self CPU time: fp32 3,276.2 ms, of which linear layers 41.1%, attention 29.7%, GELU 13.6%, other 12.0%, layer norm 3.5%, tokenization 0.1%. Int8 18,307.9 ms, of which `quantized::linear_dynamic` 88.8% (16,260.5 ms against 1,347.7 ms for fp32 `aten::addmm`), attention 4.3%.
+  - Command: `python -m src.quantize profile | tee data/processed/quantize_profile.txt`
+  - File: `data/processed/quantize_profile.txt`
+
+### Problems hit and how we solved them
+- The first `predict` run printed nothing while running (its output went through a buffered filter), and a process check that matched `python` but not the macOS process name `Python` reported it as dead. Its marker was deleted and a second run started; both ran in parallel for about six minutes until the second was stopped. Only the first run wrote prediction files, and the marker was restored to the first run's start time (06:24:37 UTC). The test and shift sets were predicted by one complete run.
+
+### Surprises in the data or results
+- On this Apple Silicon CPU, dynamic int8 is 5.6 times slower than fp32: the `qnnpack` dynamic linear kernel takes 12 times the time of the fp32 matrix multiply, so linear layers grow from 41% to 89% of the time. fp32 gains nothing from int8 here because its matrix multiplies are already fast; on x86 with `fbgemm` or `x86` kernels the result may differ, and it is not measured.
+- Accuracy loss is concentrated on the shift set (macro-F1 -0.0333) rather than test (-0.0123), though 97% of segments keep identical flags; a few probabilities move by up to 0.94, so some segments near a threshold change label set entirely.
+- Int8 makes fewer none false positives on both sets, and loses more true flags than it adds on validation (240 off against 130 on).
+
+### Resume-worthy
+Quantized the served legal-BERT to int8 with pre-registered accuracy and latency gates; it shrank the weights 59% but failed both gates on ARM CPU (5.6x slower, shift macro-F1 -0.033), so the fp32 model stays served.
+
+## 2026-12-26: Integration of the five 2026-12-26 branches
+
+All figures in this entry are Claude-run on 2026-12-26, not owner-pasted. The tests and merges here were run by Claude rather than by the owner, a departure from `CLAUDE.md` (Execution) that the owner accepted for this integration.
+
+### What we built
+- Branch `integrate/ccc-2026-12-26` from `main` (ae061c5), with merge commits of `feat/ccc-int8-erran`, `feat/ccc-mcp`, `feat/ccc-predlog`, `feat/es-search` and `feat/ccc-react`, in that order.
+- `service/app.py`: prediction logging and serving modes (predlog) and search (es-search) in one app. `create_app` takes both sets of arguments; `POST /classify` runs inside the request trace, so a request refused for indexing (403) or failing to index (503) is logged too.
+- `src/config.py`: `SERVICE_TUNED_PRECISION` (int8), the serving-mode and prediction-log settings (predlog) and the MCP settings, side by side.
+- `deploy/cloudrun.sh`: one `--set-env-vars` (`SERVICE_CORS_ORIGINS`, `SERVICE_MODE`, `SERVICE_LLM_TIMEOUT_S`, and the search settings when `SEARCH_URL` is set) and one `--set-secrets` (`DATABASE_URL`, `GEMINI_API_KEY`, `SEARCH_API_KEY`, each when its secret is named). Direct VPC egress is added only when `SEARCH_URL` is set; `--no-cpu-throttling` when the mode is not `local`.
+- `web/src/constants.ts`: the Gemini entry the predlog branch added to the static page's model names (`web/app.js`, removed by the React branch), so `llm` mode answers show a model name.
+- `pyproject.toml`, `requirements.txt`, `.env.example`, `README.md`: both sides kept.
+
+### Decisions made
+- Merge commits, no rebase, so each branch's commits stay as they were reviewed.
+
+### Numbers measured
+- Python tests: 374 passed, 4 skipped, 7 warnings, with `PREDLOG_TEST_DATABASE_URL` pointing at a throwaway local PostgreSQL 18.3 database (dropped afterwards). The 4 skips are `tests/test_search_integration.py`, which needs a local Elasticsearch (`SEARCH_TEST_URL`).
+  - Command: `PREDLOG_TEST_DATABASE_URL=postgresql:///ccc_integrate_test python -m pytest -q tests`, with `elasticsearch`, `psycopg` and `mcp` at their `requirements.txt` pins on `PYTHONPATH`, since the project virtual environment does not have them installed.
+- Front end: 20 tests passed in 2 files (`cd web && npm test`); `npm run lint` clean; production bundle 268.09 kB JavaScript (83.66 kB gzip), 17.98 kB CSS (4.58 kB gzip) (`npm run build`).
+
+### Problems hit and how we solved them
+- Every branch appended to this file; the entries are kept in commit-time order.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+none
