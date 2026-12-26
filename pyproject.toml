@@ -34,9 +34,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+mcp = ["mcp>=2.4,<3"]
+
+[project.scripts]
+clause-review-mcp = "clause_mcp.__main__:main"
 
 [tool.setuptools]
-packages = ["src", "service"]
+packages = ["src", "service", "clause_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

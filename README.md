@@ -67,6 +67,7 @@ src/            library code; src/config.py holds the seed, paths and every sett
   llm/          LLM classifiers, prompts, cache, budget
 tests/          pytest suite (CPU only, no downloads, no API calls)
 service/        FastAPI review service
+clause_mcp/     MCP server that lets AI agents call the review service
 web/            static front end for the review service (deployed on Vercel)
 deploy/         Cloud Run and GKE deploy scripts, Kubernetes manifests
 scripts/        code review, service check, deployment parity check, clause definitions
@@ -108,6 +109,56 @@ uvicorn service.app:app --port 8000 --workers 1
 Open http://localhost:8000 to paste text or upload a PDF, or use the JSON API: `GET /models`, `POST /classify` (`text`, `model`, `operating_point`), `POST /classify/pdf` (multipart). Models: `baseline`, `transformer-tuned` and `fireworks-deepseek` (needs `FIREWORKS_API_KEY`; sends the text to Fireworks). Operating points: `balanced` (Rule B) and `high_recall`, tuned on validation, where it raises recall at a large precision cost (`docs/results.md`, Service).
 
 DeepSeek spend has its own ledger, capped at `SERVICE_LLM_CAP_USD` ($5 by default) and at the project's $150 total. A request is refused before any call if its worst case exceeds `SERVICE_REQUEST_CAP_USD` ($0.50 by default, about 65 windows of 10 segments); a retry after an unparsable reply can take one request to about twice that. Other settings: `SERVICE_MODELS`, `SERVICE_MAX_UPLOAD_MB`.
+
+## MCP server for AI agents
+
+`clause_mcp/` is a [Model Context Protocol](https://modelcontextprotocol.io) server, built on the official MCP Python SDK, that lets an AI agent (Claude Code, Claude Desktop or any MCP client) use the classifier. Its tools:
+
+| Tool | What it does |
+|---|---|
+| `review_contract` | Takes contract text, a model (`transformer-tuned` by default, or `baseline`) and an operating point (`balanced` or `high_recall`). Returns each flagged segment with its character span, its text, and each label with its model score and plain-English meaning, plus the segments that were not classified and the service's notices. |
+| `list_clause_types` | The 33 clause types with their meanings (CUAD's own category descriptions). |
+| `explain_label` | The meaning of one clause type; matching ignores case and spacing, and an unknown name gets the closest matches. |
+| `list_models` | The served models, their versions, operating points, held-out F1 and the service limits. |
+
+By default it calls the live review service on Cloud Run; set `CLAUSE_REVIEW_URL` (or pass `--url`) to use another, such as `http://localhost:8000`. The first call after a quiet spell can take about a minute while Cloud Run starts. With `--local` (or `CLAUSE_REVIEW_LOCAL=1`) it runs the review service in its own process instead, which needs the full install and the trained artifacts, like the service itself, and keeps contract text on the machine.
+
+Install, from the repository root. The full install (`pip install -r requirements.txt` and `pip install -e . --no-deps`, as in Reproducing) includes the MCP SDK. Calling the live service needs only:
+
+```
+python -m venv .venv && source .venv/bin/activate
+pip install -e . --no-deps
+pip install "mcp>=2.4,<3" httpx
+```
+
+Add it to Claude Code (stdio):
+
+```
+claude mcp add clause-review -- "$PWD/.venv/bin/clause-review-mcp"
+claude mcp add clause-review -e CLAUSE_REVIEW_LOCAL=1 -- "$PWD/.venv/bin/clause-review-mcp"   # or this, to run the models locally
+```
+
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS), with the absolute path to the checkout:
+
+```json
+{
+  "mcpServers": {
+    "clause-review": {
+      "command": "/path/to/CCC/.venv/bin/clause-review-mcp",
+      "env": {"CLAUSE_REVIEW_URL": "https://clause-review-api-128190849177.us-central1.run.app"}
+    }
+  }
+}
+```
+
+Over Streamable HTTP instead of stdio:
+
+```
+clause-review-mcp --transport streamable-http --port 8765
+claude mcp add --transport http clause-review http://127.0.0.1:8765/mcp
+```
+
+It listens on 127.0.0.1 by default and has no authentication, so keep it on a trusted machine. `python -m clause_mcp` is the same as `clause-review-mcp`. The tests (`pytest tests/test_mcp_server.py`) mock the HTTP service and call the tools through an in-process MCP client.
 
 ## Deploying
 
