@@ -3298,6 +3298,42 @@ None yet.
 ### Resume-worthy
 none
 
+## 2026-12-26: MCP server for AI agents
+
+### What we built
+- `clause_mcp/`: an MCP server on the official MCP Python SDK (`mcp` 2.4.1) with four read-only tools: `review_contract` (flagged segments with span, text, label, score and the label's CUAD description, plus unscored segments and the service notices), `list_clause_types`, `explain_label` and `list_models`.
+- Two backends behind the same HTTP calls: the deployed service (default, `CLAUSE_REVIEW_URL`, else the Cloud Run URL in `src/config.py`) and `--local`, which runs `service.app` in process through an ASGI transport, so both return exactly what the service returns.
+- Transports: stdio (default) and Streamable HTTP (`--transport streamable-http`, 127.0.0.1:8765).
+- `pyproject.toml`: an `mcp` extra and a `clause-review-mcp` console script; `requirements.txt` regenerated with `mcp` and its 9 new dependencies, no existing pin changed.
+- `tests/test_mcp_server.py`: the HTTP service mocked with `httpx.MockTransport`, tools called through the SDK's in-process client, and local mode run against the stub service from `tests/test_service.py`.
+
+### Decisions made
+- Call the service's JSON API rather than import the models.
+  - Alternatives considered: loading the predictors in the MCP process always.
+  - Why rejected: it needs the trained artifacts and torch on every agent's machine; calling the service needs only `mcp` and `httpx`. Local mode stays available for text that must not leave the machine.
+- Local mode goes through the service app itself.
+  - Alternatives considered: calling `src.infer` directly.
+  - Why rejected: it would copy the service's validation, thresholds and notices, which could then drift from what the deployed service returns.
+- Label meanings come from `web/clauses.json` (CUAD's category descriptions), the file the front end already uses.
+  - Alternatives considered: writing plain-English summaries.
+  - Why rejected: new wording would be unchecked text describing what a clause type means; CUAD's own descriptions are the labeling standard.
+- HTTP timeout 150 s, the front end's wake limit, since Cloud Run takes about a minute to start after a quiet spell.
+- In local mode, service startup writes to stderr, since stdout carries the stdio protocol.
+
+### Numbers measured
+- Test suite: 271 passed, 43 skipped.
+  - Command: `pytest tests -q`
+- Smoke test over stdio against the live service: a two-paragraph governing-law and assignment text came back with Governing Law on characters 0 to 70 and Anti-Assignment on 72 to 165, model version `w-lr2e-5/epoch-4|d51fe0f8601b`.
+
+### Problems hit and how we solved them
+None.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+MCP server that lets AI agents run the contract clause classifier, against the live service or fully local.
+
 ## 2026-12-26: Step 4c, validation error analysis for the 6a transformer, the 6c successor and DeepSeek (post-hoc, from saved predictions)
 
 ### What we built

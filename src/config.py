@@ -204,3 +204,10 @@ SERVICE_TUNED_PRECISION = _SERVICE["tuned_precision"]
 
 # Deployment (Step 8)
 DEPLOY_PARITY_CONTRACTS = 20         # validation contracts sent to the deployed service
+
+# MCP server
+MCP_DEFAULT_SERVICE_URL = "https://clause-review-api-128190849177.us-central1.run.app"
+MCP_SERVICE_URL = os.environ.get("CLAUSE_REVIEW_URL", MCP_DEFAULT_SERVICE_URL).rstrip("/")
+MCP_TIMEOUT_S = 150.0                # the Cloud Run service takes about a minute to start after a quiet spell
+MCP_DEFAULT_MODEL = "transformer-tuned"
+CLAUSE_DEFINITIONS = ROOT_DIR / "web" / "clauses.json"
