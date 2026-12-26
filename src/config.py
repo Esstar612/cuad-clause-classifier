@@ -93,16 +93,13 @@ DRIFT_PRIMARY_SETS = ("shift:Franchise", "shift:Transportation")
 # Human-readable split file (tracked in git)
 SPLITS_CSV = DATA_DIR / "splits" / "contract_splits.csv"
 
-# LLM classifiers (Step 3). Prices are USD per 1M tokens. Gemini prices are the paid tier,
-# Standard, confirmed by the user on ai.google.dev/gemini-api/docs/pricing (page dated
-# 2026-09-24). They hold through 2026-12-31 and double on 2027-01-01 (1.50 / 7.50 / 0.15):
-# any Gemini run after 2026 needs these updated.
+# Prices are USD per 1M tokens; Gemini's are the paid Standard tier from 2027-01-01 (0.75 / 3.75 / 0.075 before).
 LLM_MODELS = {
     "claude": {"provider": "anthropic", "model_id": "claude-sonnet-5",
                "price_in": 2.00, "price_out": 10.00, "price_cache_read": 0.20,
                "price_cache_write": 2.50, "effort": "low", "max_tokens": 8000},
     "gemini": {"provider": "google", "model_id": "gemini-3.8-flash",
-               "price_in": 0.75, "price_out": 3.75, "price_cache_read": 0.075,
+               "price_in": 1.50, "price_out": 7.50, "price_cache_read": 0.15,
                "price_cache_write": 0.0, "thinking_level": "low", "max_tokens": 8000},
     # Step 6b: Fireworks serverless Standard tier (model page, 2026-09-29)
     "fireworks-deepseek": {"provider": "fireworks", "model_id": "accounts/fireworks/models/deepseek-v4p1-flash",
