@@ -25,15 +25,20 @@ BUILD_LOG.md
 README.md
 CLAUDE.md
 
-data/raw/
+data/raw/*
+!data/raw/CUAD_v1/
+data/raw/CUAD_v1/*
+!data/raw/CUAD_v1/CUAD_v1.json
 data/llm_cache/
 data/predictions/
-data/processed/
+data/processed/*
+!data/processed/segments.parquet
+!data/processed/spans.parquet
+!data/processed/contracts.parquet
 data/splits/
 data/eval/llm_selection/
 
 models/claude/
-models/gemini/
 models/fireworks-deepseek/
 models/drift/
 models/transformer/

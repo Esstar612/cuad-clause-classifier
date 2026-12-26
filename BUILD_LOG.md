@@ -3257,3 +3257,42 @@ None.
 
 ### Resume-worthy
 none
+
+## 2026-12-26: Prediction log in PostgreSQL, and LLM serving in shadow and llm modes
+
+### What we built
+- `src/predlog.py`, `src/predlog_schema.sql`: every review request (`/classify`, `/classify/pdf`, `/review`) is logged to PostgreSQL when `DATABASE_URL` is set. Tables: `prediction_request` (id, time, endpoint, mode, requested and served model, operating point, input SHA-256, characters or PDF bytes, HTTP status, error, fallback reason, latency, vocabulary percentile), `model_run` (role served, shadow or llm_attempt; model and version; status; latency; cost; segment counts) and `flagged_clause` (segment, span, label, score). One background thread writes through a bounded queue; after a failed connection it waits 30 s before reconnecting. Off when `DATABASE_URL` is unset.
+- `src/serving.py` and `service/app.py`: `SERVICE_MODE` `local` (unchanged), `shadow` (local answers, the LLM runs in the background and is logged) or `llm` (the LLM answers, with a timeout, falling back to the local model). It applies to requests for `SERVICE_PRIMARY_MODEL` (`transformer-tuned`); other models are served as before.
+- `src/infer.py`: the DeepSeek predictor generalized to any frozen LLM (`llm_predictor`), so Gemini is served through the same frozen prompt, batch size, Rule B thresholds, service ledger and cache as the evaluated runs. One service ledger per process is shared by every LLM.
+- `scripts/predlog_report.py` (volume, latency percentiles, label rates, label drift against validation, vocabulary percentile) and `scripts/shadow_agreement.py` (shadow outcomes, latency, cost, per-label positive agreement and kappa).
+- The image now carries `models/gemini/`, CUAD's JSON (label definitions for the prompt) and the processed segments (v3 retrieval examples), and a writable `data/llm_cache/`. `deploy/cloudrun.sh` passes `SERVICE_MODE`, `SERVICE_LLM_TIMEOUT_S` and optional Secret Manager secrets.
+- Tests: `tests/test_predlog.py`, `tests/test_serving.py`, `tests/test_service_modes.py`, `tests/test_predlog_report.py`, and `tests/test_predlog_postgres.py` (runs only with `PREDLOG_TEST_DATABASE_URL`).
+
+### Decisions made
+- Contract text is not stored; only its SHA-256 and length (`PREDLOG_STORE_TEXT=1` keeps it).
+  - Alternatives considered: storing the text for error analysis.
+  - Why rejected: contracts are confidential; the hash still finds repeated documents.
+- A schema SQL file applied idempotently on first connection, not a migration tool.
+  - Alternatives considered: Alembic.
+  - Why rejected: three tables and no ORM; a migration tool adds SQLAlchemy for no current need.
+- `llm` mode falls back for the whole document when any segment has no parsable answer, or the operating point is missing for the LLM (Gemini has no high-recall thresholds).
+  - Alternatives considered: mixing LLM and local answers per segment.
+  - Why rejected: the two models' thresholds and errors differ; a mixed document matches neither evaluated model.
+- Shadow runs need `DATABASE_URL`; without it the LLM is not called.
+- Gemini is the default LLM: its recorded test Rule A micro-F1 is 0.7506 against 0.6886 for the tuned legal-BERT (`data/eval/gemini.json`, `data/eval/transformer-tuned.json`). No new evaluation was run; agreement in shadow mode is descriptive, not a held-out result.
+- The drift reference is the served version's validation predictions at Rule B, never test.
+
+### Numbers measured
+- Tests (Claude-run on 2026-12-26): 298 passed, 43 skipped, with `PREDLOG_TEST_DATABASE_URL` set to a local PostgreSQL 18.3; 296 passed, 45 skipped without it.
+  - Command: `PREDLOG_TEST_DATABASE_URL=postgresql://... pytest tests -q`
+- Gemini predictor loaded offline from the frozen artifacts (Claude-run on 2026-12-26) with version `gemini-3.8-flash|prompt v3 8ec29d0ea6ca|thresholds 9cf165579892`, the same as `data/predictions/gemini_val.parquet`. No API call was made.
+
+### Problems hit and how we solved them
+- The prompt reads CUAD's JSON and the v3 examples read the processed segments, neither of which was in the image; both are now copied in.
+- Cloud Run throttles CPU outside requests, which would stall background log writes and shadow calls; the deploy script adds `--no-cpu-throttling` when the mode is not `local`.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+Prediction logging in PostgreSQL with shadow-mode LLM serving, timeout fallback to a local model, and drift and agreement reports.

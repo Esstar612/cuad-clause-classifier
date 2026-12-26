@@ -30,6 +30,7 @@ dependencies = [
     "pytesseract",
     "pillow",
     "python-multipart",
+    "psycopg[binary]",
 ]
 
 [project.optional-dependencies]
