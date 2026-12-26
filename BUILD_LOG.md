@@ -3410,6 +3410,41 @@ none
 ### Resume-worthy
 Elasticsearch search across contracts by predicted clause type and full text, with highlighted matches, behind the review service.
 
+## 2026-12-26: React front end replaces the static page
+
+### What we built
+- `web/` is now a Vite, React and TypeScript app with the same screens, copy and stylesheet as the static page it replaces (`web/app.js`, `web/config.js`, removed): start screen with PDF upload or pasted text, cold-start notice while the scaled-to-zero service wakes, loading state with cancel, the contract as a document with flags in place and collapsible unflagged text, flag sidebar, keyboard navigation (J, K, U, C), high-recall warning, model comparison, CSV and JSON export, copy, phone layout.
+- State lives in one store (`web/src/review.ts`) read through `useSyncExternalStore`; pure helpers (`web/src/text.ts`) hold the slicing, grouping and export logic. The API contract is unchanged: `GET /models`, `POST /classify`, `POST /classify/pdf`.
+- `web/clauses.json` stays where `scripts/build_clause_definitions.py` writes it and `src/fresh/build.py` reads it; the app imports it at build time instead of fetching it.
+- `web/vercel.json` sets the Vercel build (`npm ci`, `npm run build`, output `dist/`), so a push deploys as before with `web` as the root directory. The Vercel Web Analytics snippet and `/_vercel/insights/script.js` stay in `web/index.html` and pass through the build unchanged.
+- Component and unit tests with Vitest and Testing Library (`web/src/App.test.tsx`, `web/src/text.test.ts`), fetch mocked, no network.
+- Phone layout fix: the flags column kept the desktop `align-self: start`, so on narrow screens it sized to its widest row and the page scrolled sideways (961 px wide at a 390 px viewport, measured in headless Chrome, same on the old page). It now stretches to the screen width.
+
+### Decisions made
+- Vite over Next.js.
+  - Alternatives considered: Next.js on Vercel.
+  - Why rejected: the page is a client-only tool over a separate Cloud Run API, with no server rendering, routes or server code to host. Vite builds the same kind of static files Vercel already served, keeps the Python image untouched (`web/` stays out of `.gcloudignore`'s upload), and adds no server runtime.
+- An external store with plain functions, mirroring the old page's actions, instead of component state spread across hooks.
+  - Alternatives considered: `useReducer`, or `useState` with refs.
+  - Why rejected: several actions chain requests (compare fetches the missing model, then opens), and each needs the latest state after an await; a store read synchronously avoids stale closures.
+- `VITE_API_URL` and a dev proxy (`API_PROXY_TARGET`) for running against a deployed service locally; the default URL logic is the old `config.js`'s.
+
+### Numbers measured
+- Claude-run on 2026-12-26: 20 tests passed in 2 files.
+  - Command: `cd web && npm test`
+- Claude-run on 2026-12-26: production bundle 268.01 kB JavaScript (83.63 kB gzip), 17.98 kB CSS (4.58 kB gzip).
+  - Command: `cd web && npm run build`
+
+### Problems hit and how we solved them
+- Checked in headless Chrome against the live Cloud Run API through the dev proxy: pasted text and an uploaded PDF reviewed with the baseline, high recall, comparison with the tuned legal-BERT, and the phone layout.
+- The code review script (`scripts/review.sh`) was not run, since it calls a paid model.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+Rebuilt the review UI in React and TypeScript (Vite) with component tests, deployed as static files on Vercel against a Cloud Run model API.
+
 ## 2026-12-26: Prediction log in PostgreSQL, and LLM serving in shadow and llm modes
 
 ### What we built
