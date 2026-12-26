@@ -3321,6 +3321,7 @@ none
 - Largest confused pairs: 6a License Grant also predicted Exclusivity 47, Expiration Date also predicted Change Of Control 35; 6c License Grant also predicted Affiliate License 48, Non-Transferable License also predicted Affiliate License 33; DeepSeek License Grant also predicted Affiliate License 9, Cap On Liability also predicted Uncapped Liability 8.
   - Command: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`
   - File: `data/processed/error_analysis.txt`
+  - Claude-run on 2026-12-26, not owner-pasted.
 
 ### Problems hit and how we solved them
 None.

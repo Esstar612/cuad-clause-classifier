@@ -1034,7 +1034,7 @@ Failing labels on validation (F1 below 0.30 or zero recall): Claude: Competitive
 - Both LLMs confuse Cap On Liability with Uncapped Liability and Exclusivity with Minimum Commitment; Gemini over-predicts Affiliate License on license clauses. Most false negatives are segments where the model listed no label at all: 437 of 599 for Claude (73%) and 358 of 514 for Gemini (70%), summed over all 33 labels.
 
 ### Fine-tuned transformer (6a), tuned successor (6c) and DeepSeek (6b), validation only (Rule B thresholds, post-hoc, 2026-12-26)
-Source: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`, from the saved validation predictions and the `error_analysis_val` field of `data/eval/{transformer,transformer-tuned,fireworks-deepseek}.json` (`python -m src.evaluate model <name>`). No model was loaded or rerun and no API call was made. The script stops if a recorded confused pair differs from the saved predictions. Post-hoc: written after every held-out run, so it changes no model. Test errors are not examined.
+Source: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`, from the saved validation predictions and the `error_analysis_val` field of `data/eval/{transformer,transformer-tuned,fireworks-deepseek}.json` (`python -m src.evaluate model <name>`). No model was loaded or rerun and no API call was made. The script stops if a recorded confused pair differs from the saved predictions. Post-hoc: written after every held-out run, so it changes no model. Test errors are not examined. Figures Claude-run on 2026-12-26, not owner-pasted.
 
 > Contamination caveat (DeepSeek): CUAD has been public since 2021, so DeepSeek may have seen these contracts and labels in training (docs/plan.md, Limitations).
 
