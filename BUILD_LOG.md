@@ -3528,3 +3528,32 @@ All figures in this entry are Claude-run on 2026-12-26, not owner-pasted.
 
 ### Resume-worthy
 Quantized the served legal-BERT to int8 with pre-registered accuracy and latency gates; it shrank the weights 59% but failed both gates on ARM CPU (5.6x slower, shift macro-F1 -0.033), so the fp32 model stays served.
+
+## 2026-12-26: Integration of the five 2026-12-26 branches
+
+All figures in this entry are Claude-run on 2026-12-26, not owner-pasted. The tests and merges here were run by Claude rather than by the owner, a departure from `CLAUDE.md` (Execution) that the owner accepted for this integration.
+
+### What we built
+- Branch `integrate/ccc-2026-12-26` from `main` (ae061c5), with merge commits of `feat/ccc-int8-erran`, `feat/ccc-mcp`, `feat/ccc-predlog`, `feat/es-search` and `feat/ccc-react`, in that order.
+- `service/app.py`: prediction logging and serving modes (predlog) and search (es-search) in one app. `create_app` takes both sets of arguments; `POST /classify` runs inside the request trace, so a request refused for indexing (403) or failing to index (503) is logged too.
+- `src/config.py`: `SERVICE_TUNED_PRECISION` (int8), the serving-mode and prediction-log settings (predlog) and the MCP settings, side by side.
+- `deploy/cloudrun.sh`: one `--set-env-vars` (`SERVICE_CORS_ORIGINS`, `SERVICE_MODE`, `SERVICE_LLM_TIMEOUT_S`, and the search settings when `SEARCH_URL` is set) and one `--set-secrets` (`DATABASE_URL`, `GEMINI_API_KEY`, `SEARCH_API_KEY`, each when its secret is named). Direct VPC egress is added only when `SEARCH_URL` is set; `--no-cpu-throttling` when the mode is not `local`.
+- `web/src/constants.ts`: the Gemini entry the predlog branch added to the static page's model names (`web/app.js`, removed by the React branch), so `llm` mode answers show a model name.
+- `pyproject.toml`, `requirements.txt`, `.env.example`, `README.md`: both sides kept.
+
+### Decisions made
+- Merge commits, no rebase, so each branch's commits stay as they were reviewed.
+
+### Numbers measured
+- Python tests: 374 passed, 4 skipped, 7 warnings, with `PREDLOG_TEST_DATABASE_URL` pointing at a throwaway local PostgreSQL 18.3 database (dropped afterwards). The 4 skips are `tests/test_search_integration.py`, which needs a local Elasticsearch (`SEARCH_TEST_URL`).
+  - Command: `PREDLOG_TEST_DATABASE_URL=postgresql:///ccc_integrate_test python -m pytest -q tests`, with `elasticsearch`, `psycopg` and `mcp` at their `requirements.txt` pins on `PYTHONPATH`, since the project virtual environment does not have them installed.
+- Front end: 20 tests passed in 2 files (`cd web && npm test`); `npm run lint` clean; production bundle 268.09 kB JavaScript (83.66 kB gzip), 17.98 kB CSS (4.58 kB gzip) (`npm run build`).
+
+### Problems hit and how we solved them
+- Every branch appended to this file; the entries are kept in commit-time order.
+
+### Surprises in the data or results
+None.
+
+### Resume-worthy
+none
