@@ -551,6 +551,47 @@ Source: `python -m src.evaluate compare transformer-tuned transformer` (`data/pr
 ### Latency and cost
 Local MPS on an Apple M4 Pro, cost 0. Validation: batch 4.072 ms per segment; single segment median 8.52 ms, p95 16.41 ms (200 segments). Held-out batch runs: 3.324 ms per segment on test, 3.643 on shift. Truncated at 512 tokens: 4 test and 3 shift segments.
 
+## Int8 quantized tuned legal-BERT (Step 6d, 2026-12-26)
+PyTorch dynamic int8 quantization of every linear layer of the 6c model (`w-lr2e-5/epoch-4`), applied at load time, fp32 Rule B thresholds unchanged. CPU only, `qnnpack` engine, Darwin arm64, torch 2.14.0. Pre-registered in BUILD_LOG Step 6d before any int8 output. Figures Claude-run on 2026-12-26, not owner-pasted. Sources: `data/eval/transformer-tuned-int8.json`, `data/eval/compare_transformer-tuned-int8_vs_transformer-tuned.json`, `data/eval/quantize_bench.json`, `data/processed/quantize_profile.txt`.
+
+### Accuracy, int8 minus fp32 (paired, 10,000 resamples, secondary, 95% CI)
+
+| Scope and metric | fp32 | int8 | Difference [95% CI] | Criterion A (point at least -0.010, lower bound at least -0.020) |
+|---|---|---|---|---|
+| test, Rule A, macro-F1 | 0.6695 | 0.6572 | -0.0123 [-0.0280, +0.0021] | fails |
+| test, Rule A, micro-F1 | 0.6886 | 0.6837 | -0.0049 [-0.0150, +0.0050] | passes |
+| shift, Rule C, macro-F1 | 0.5449 | 0.5116 | -0.0333 [-0.0571, -0.0096] | fails |
+| shift, Rule C, micro-F1 | 0.5763 | 0.5510 | -0.0253 [-0.0442, -0.0046] | fails |
+
+Flags agree with fp32 on 97.2% of test segments and 97.0% of shift segments (99.9% of segment-label pairs); the largest probability change is 0.81 on test and 0.91 on shift.
+
+### Speed, size and memory (20 validation contracts, 2 CPU threads as on Cloud Run, tokenization included)
+
+| | fp32 | int8 |
+|---|---|---|
+| Per-document latency, p50 / p95 | 2,411 / 6,155 ms | 13,480 / 30,425 ms |
+| Per segment, mean | 30.31 ms | 156.28 ms |
+| Single segment, median / p95 | 30.77 / 64.62 ms | 59.89 / 259.73 ms |
+| Serialized weights | 438.1 MB | 181.5 MB (0.414x) |
+| RSS after load / after scoring / peak | 817 / 1,312 / 1,901 MB | 984 / 922 / 1,783 MB |
+
+Criterion B (int8 p50 at most fp32 / 1.5) fails: int8 is 5.6 times slower.
+
+### Where the time goes (torch.profiler, one 60-segment validation contract, self CPU time)
+
+| Operator group | fp32 | int8 |
+|---|---|---|
+| Linear layers | 1,347.7 ms (41.1%) | 16,260.5 ms (88.8%) |
+| Attention | 971.5 ms (29.7%) | 790.0 ms (4.3%) |
+| GELU | 444.1 ms (13.6%) | 547.0 ms (3.0%) |
+| Other (copies, adds, quantize and min/max for int8) | 394.7 ms (12.0%) | 588.2 ms (3.2%) |
+| Layer norm | 113.2 ms (3.5%) | 114.1 ms (0.6%) |
+| Tokenization | 4.9 ms (0.1%) | 8.0 ms (0.0%) |
+| Total | 3,276.2 ms | 18,307.9 ms |
+
+### Decision
+Not served. Both pre-registered gates fail on this machine, so `SERVICE_TUNED_PRECISION` stays `fp32` (set `int8` to serve the quantized model). The speed result is specific to `qnnpack` on Apple Silicon; Cloud Run's x86 CPUs use different int8 kernels and were not measured, and any x86 run would also have to repeat the accuracy check, since the kernels differ. Linear layers and attention are 71% of fp32 time, so a smaller encoder (distillation) or shorter inputs would cut more than int8 can here.
+
 ## Open model on Fireworks (Step 6b)
 Pre-registered 2026-09-29 before any Fireworks call (BUILD_LOG Step 6b, commit a799527). The prices were amended to the model page before any call (f0d385c); nothing else changed. Question: can an open-weights model, served by Fireworks under the frozen LLM protocol with no prompt iteration of its own, match Claude and Gemini? Every other model's results were known when the design was fixed; no DeepSeek output was.
 
@@ -1032,6 +1073,79 @@ Labels with the most false negatives on validation (segments where the model pre
 Failing labels on validation (F1 below 0.30 or zero recall): Claude: Competitive Restriction Exception, Post-Termination Services, Volume Restriction; Gemini: Post-Termination Services.
 
 - Both LLMs confuse Cap On Liability with Uncapped Liability and Exclusivity with Minimum Commitment; Gemini over-predicts Affiliate License on license clauses. Most false negatives are segments where the model listed no label at all: 437 of 599 for Claude (73%) and 358 of 514 for Gemini (70%), summed over all 33 labels.
+
+### Fine-tuned transformer (6a), tuned successor (6c) and DeepSeek (6b), validation only (Rule B thresholds, post-hoc, 2026-12-26)
+Source: `python -m scripts.error_analysis | tee data/processed/error_analysis.txt`, from the saved validation predictions and the `error_analysis_val` field of `data/eval/{transformer,transformer-tuned,fireworks-deepseek}.json` (`python -m src.evaluate model <name>`). No model was loaded or rerun and no API call was made. The script stops if a recorded confused pair differs from the saved predictions. Post-hoc: written after every held-out run, so it changes no model. Test errors are not examined. Figures Claude-run on 2026-12-26, not owner-pasted.
+
+> Contamination caveat (DeepSeek): CUAD has been public since 2021, so DeepSeek may have seen these contracts and labels in training (docs/plan.md, Limitations).
+
+Error totals on validation, all 33 labels, with the three earlier analyses for comparison:
+
+| Model | False positives | On segments with no true label | False negatives | Segment predicted nothing | Failing labels |
+|---|---|---|---|---|---|
+| Baseline | 515 | 331 (64%) | 691 | 575 (83%) | 4 |
+| Claude | 445 | 332 (75%) | 599 | 437 (73%) | 3 |
+| Gemini | 464 | 365 (79%) | 514 | 358 (70%) | 1 |
+| Transformer (6a) | 933 | 244 (26%) | 714 | 526 (74%) | 11 |
+| Transformer-tuned (6c) | 518 | 297 (57%) | 577 | 422 (73%) | 2 |
+| DeepSeek (6b) | 544 | 434 (80%) | 562 | 394 (70%) | 2 |
+
+Top confused pairs (segment truly labeled A, also predicted B, B wrong): the top 8 of each of the three models, counted for all six:
+
+| True label | Also predicted (wrong) | Baseline | Claude | Gemini | 6a | 6c | DeepSeek |
+|---|---|---|---|---|---|---|---|
+| License Grant | Exclusivity | 24 | 3 | 1 | 47 | 2 | 1 |
+| License Grant | Irrevocable Or Perpetual License | 9 | 1 | 1 | 39 | 4 | 2 |
+| Expiration Date | Change Of Control | 1 | 0 | 0 | 35 | 0 | 0 |
+| Non-Transferable License | Irrevocable Or Perpetual License | 4 | 0 | 0 | 27 | 4 | 0 |
+| Expiration Date | Competitive Restriction Exception | 0 | 0 | 0 | 26 | 0 | 0 |
+| Non-Transferable License | Exclusivity | 10 | 0 | 0 | 25 | 0 | 0 |
+| Renewal Term | Competitive Restriction Exception | 0 | 0 | 0 | 25 | 0 | 0 |
+| Renewal Term | Change Of Control | 0 | 0 | 0 | 23 | 0 | 0 |
+| License Grant | Affiliate License | 13 | 3 | 11 | 13 | 48 | 9 |
+| Non-Transferable License | Affiliate License | 4 | 2 | 7 | 10 | 33 | 7 |
+| Irrevocable Or Perpetual License | Affiliate License | 6 | 3 | 9 | 10 | 27 | 8 |
+| License Grant | Non-Transferable License | 6 | 1 | 1 | 21 | 27 | 1 |
+| Non-Compete | Competitive Restriction Exception | 2 | 0 | 1 | 15 | 20 | 2 |
+| Irrevocable Or Perpetual License | Non-Transferable License | 2 | 1 | 1 | 13 | 15 | 1 |
+| Affiliate License | Non-Transferable License | 1 | 2 | 0 | 8 | 14 | 0 |
+| Exclusivity | Non-Transferable License | 2 | 0 | 0 | 11 | 10 | 0 |
+| Cap On Liability | Uncapped Liability | 4 | 7 | 8 | 18 | 9 | 8 |
+| Expiration Date | Renewal Term | 8 | 4 | 4 | 5 | 5 | 6 |
+| Expiration Date | Termination For Convenience | 8 | 5 | 2 | 3 | 3 | 5 |
+| Non-Compete | Exclusivity | 5 | 4 | 5 | 9 | 3 | 5 |
+| License Grant | Non-Compete | 0 | 3 | 0 | 0 | 0 | 4 |
+
+Labels with the most false negatives on validation (segments where the model predicted nothing at all in parentheses):
+
+| Transformer (6a) | Transformer-tuned (6c) | DeepSeek (6b) |
+|---|---|---|
+| License Grant: 69 (60) | License Grant: 59 (49) | License Grant: 61 (47) |
+| Post-Termination Services: 61 (45) | Exclusivity: 58 (38) | Post-Termination Services: 59 (40) |
+| Exclusivity: 51 (39) | Post-Termination Services: 46 (36) | Exclusivity: 44 (28) |
+| Rofr/Rofo/Rofn: 44 (38) | Minimum Commitment: 32 (27) | Cap On Liability: 37 (33) |
+| Revenue/Profit Sharing: 39 (32) | Rofr/Rofo/Rofn: 30 (23) | Rofr/Rofo/Rofn: 34 (32) |
+
+Failing labels on validation (F1 below 0.30 or zero recall):
+- Transformer (6a), 11: Change Of Control, Competitive Restriction Exception, Covenant Not To Sue, Joint Ip Ownership, Liquidated Damages, Most Favored Nation, No-Solicit Of Customers, Non-Disparagement, Post-Termination Services, Third Party Beneficiary, Volume Restriction. Four have zero true positives: Third Party Beneficiary (15 predicted, 8 true), Non-Disparagement (29, 9), No-Solicit Of Customers (16, 2), Most Favored Nation (20, 5).
+- Transformer-tuned (6c), 2: Competitive Restriction Exception (F1 0.277; 50 false positives, 23 false negatives), No-Solicit Of Customers (2 true segments, 0 found).
+- DeepSeek (6b), 2: Volume Restriction (F1 0.216), Post-Termination Services (F1 0.267; 51 false positives, 59 false negatives).
+
+Worked examples (seeded samples saved by `src.evaluate`, text shortened):
+- 6a, Competitive Restriction Exception, false positive (56_125, p=0.042): a plain term clause ("11.1 Term. The term of this Agreement will commence on the Effective Date and continue for a period of three (3) years...") truly labeled Expiration Date only, flagged with 8 labels, including Change Of Control, Liquidated Damages, Most Favored Nation and Non-Disparagement.
+- 6a, Change Of Control, false positive (34_204, p=0.087): a one-line heading, "7.3 Termination by Antares. This Agreement may be terminated in its entirety by Antares upon Antares' prior written notice to AMAG:", with no true label.
+- 6a, Covenant Not To Sue, false negative (17_34, p=0.029): "Diplomat agrees that it will not at any time during the term of this Agreement or thereafter attack (i) KI, Inc.'s title to..." predicted nothing.
+- 6c, Competitive Restriction Exception, false positive (11_107, p=0.619): a confidentiality-driven restriction on the distributor ("it will be impossible to segregate Airspan's knowledge...") with no true label, flagged with Non-Compete.
+- 6c, No-Solicit Of Customers, false positive (53_114, p=0.873): "...compete with the business of the Company... by soliciting or endeavouring to solicit or entice the business or custom of any Restricted..." truly labeled Non-Compete only. A possible Non-Compete and No-Solicit Of Customers overlap case; not relabeled and not added to `docs/labeling_schema.md` without review.
+- DeepSeek, Post-Termination Services, false negative (15_118, p=0.000): a five-year reporting obligation running from fiscal-year end ("the Company will furnish to the Agent...") was not listed; the false positive (34_215, p=0.800) is a post-termination rights clause ("following any expiration or termination of this Agreement, all rights and licenses granted to AMAG...") with no true label.
+- DeepSeek, Volume Restriction, false positive (71_19, p=0.600): a rolling forecast of "maximum monthly unit volume" with no true label; the false negative (17_29, p=0.000) caps sales videos at "up to one (1)... per License Year".
+
+What the three analyses add to the earlier three:
+- The 6a transformer's errors differ in kind from every other model's. It has the most false positives (933), and only 26% of them fall on segments with no true label, against 57% to 80% for the other five. Its false positives sit on segments that already carry a label, mostly term and renewal clauses (Expiration Date, Renewal Term, Termination For Convenience) also flagged Change Of Control, Competitive Restriction Exception, Non-Disparagement or Liquidated Damages. Its Rule B thresholds are low (median 0.190 over 33 labels; 0.020 to 0.070 on those four), so a segment whose rare-label probabilities all rise slightly is flagged several times. This matches the 6a test finding that its recall exceeds its precision (Overall precision and recall).
+- The tuned successor (6c) removes that pattern: none of the eight 6a term and renewal pairs exceeds 4 segments, and its median threshold is 0.750. What remains is confusion inside the license family: Affiliate License and Non-Transferable License over-predicted on License Grant, Irrevocable Or Perpetual License and each other (48, 33, 27, 27, 15 and 14 segments). Gemini shows the same Affiliate License pattern at lower counts (11, 7, 9); the 6c pos_weight loss is one possible cause, not tested here.
+- DeepSeek, run with Gemini's frozen v3 prompt, has Gemini's error profile: 80% of its false positives on segments with no true label (Gemini 79%), 70% of its false negatives on segments where it listed nothing (Gemini 70%), the same Affiliate License pairs (9, 7, 8 against 11, 7, 9) and the same weakest label, Post-Termination Services.
+- Shared by all six: License Grant, Exclusivity and Post-Termination Services are among the most missed labels for every model; Cap On Liability against Uncapped Liability and Expiration Date against Renewal Term appear for every model; most false negatives (70% to 83%) are segments where the model predicted no label at all.
+- Rule B thresholds were tuned on this validation set, so these error counts are in-sample for the thresholds, as in the earlier analyses.
 
 ## Appendix: all paired differences (Step 4b)
 Primary rows carry claims only through the adjusted interval in "Model comparisons"; the rest are secondary (unadjusted 95%, reported, no claims). Source: `python -m src.report | tee data/processed/results_tables.md`, generated from `data/eval/{baseline,claude,gemini}.json` (`python -m src.evaluate model <name>`).

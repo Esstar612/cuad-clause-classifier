@@ -56,6 +56,7 @@ class Predictor:
     thresholds: dict[str, dict[str, float]]
     score: Callable[[list[str]], Scored]
     notes: dict = field(default_factory=dict)
+    eval_name: str | None = None
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def scores(self, texts: list[str]) -> Scored:
@@ -128,20 +129,24 @@ def _baseline() -> Predictor:
     return _predictor("baseline", art, score)
 
 
-def _transformer_tuned() -> Predictor:
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
+def _transformer_tuned(precision: str | None = None) -> Predictor:
     from src import transformer as T
-    art = artifacts(config.TUNED_MODEL_NAME)
-    tok = AutoTokenizer.from_pretrained(art.directory)
-    model = AutoModelForSequenceClassification.from_pretrained(art.directory).float()
-    T.predict_proba(model, tok, ["Warm-up segment one.", "Warm-up segment two."])  # once, at load
+    from src.quantize import CPU, load_tuned
+    precision = precision or config.SERVICE_TUNED_PRECISION
+    model, tok, art, version = load_tuned(precision)
+    on = CPU if precision == "int8" else None
+    T.predict_proba(model, tok, ["Warm-up segment one.", "Warm-up segment two."], on=on)  # once, at load
 
     def score(texts):
-        proba, _, ms = T.predict_proba(model, tok, list(texts), warm=False)
+        proba, _, ms = T.predict_proba(model, tok, list(texts), warm=False, on=on)
         return Scored(proba, np.zeros(len(texts), dtype=bool), ms, 0.0)
 
-    return _predictor(config.TUNED_MODEL_NAME, art, score)
+    predictor = _predictor(config.TUNED_MODEL_NAME, art, score)
+    if precision == "int8":
+        predictor.version = version
+        predictor.eval_name = f"{config.TUNED_MODEL_NAME}-int8"
+        predictor.notes["precision"] = "int8 dynamic quantization of the fp32 model; fp32 thresholds, unchanged"
+    return predictor
 
 
 def service_ledger():

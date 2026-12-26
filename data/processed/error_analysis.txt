@@ -1,0 +1,224 @@
+Validation error analysis from saved predictions (validation only; test errors are not examined). Post-hoc and descriptive; no model is loaded or rerun.
+
+=== Error totals on validation, all 33 labels ===
+             model  false_positives  fp_on_unlabeled_segments  fp_unlabeled_share  false_negatives  fn_with_no_prediction  fn_no_prediction_share  failing_labels
+          baseline              515                       331               0.643              691                    575                   0.832               4
+            claude              445                       332               0.746              599                    437                   0.730               3
+            gemini              464                       365               0.787              514                    358                   0.696               1
+       transformer              933                       244               0.262              714                    526                   0.737              11
+ transformer-tuned              518                       297               0.573              577                    422                   0.731               2
+fireworks-deepseek              544                       434               0.798              562                    394                   0.701               2
+
+=== Confused pairs (true A, also predicted B, B wrong): top 8 of each of transformer, transformer-tuned, fireworks-deepseek, counted for every model ===
+                            true                    also_predicted  baseline  claude  gemini  transformer  transformer-tuned  fireworks-deepseek
+                   License Grant                       Exclusivity        24       3       1           47                  2                   1
+                   License Grant  Irrevocable Or Perpetual License         9       1       1           39                  4                   2
+                 Expiration Date                 Change Of Control         1       0       0           35                  0                   0
+        Non-Transferable License  Irrevocable Or Perpetual License         4       0       0           27                  4                   0
+                 Expiration Date Competitive Restriction Exception         0       0       0           26                  0                   0
+        Non-Transferable License                       Exclusivity        10       0       0           25                  0                   0
+                    Renewal Term Competitive Restriction Exception         0       0       0           25                  0                   0
+                    Renewal Term                 Change Of Control         0       0       0           23                  0                   0
+                   License Grant                 Affiliate License        13       3      11           13                 48                   9
+        Non-Transferable License                 Affiliate License         4       2       7           10                 33                   7
+Irrevocable Or Perpetual License                 Affiliate License         6       3       9           10                 27                   8
+                   License Grant          Non-Transferable License         6       1       1           21                 27                   1
+                     Non-Compete Competitive Restriction Exception         2       0       1           15                 20                   2
+Irrevocable Or Perpetual License          Non-Transferable License         2       1       1           13                 15                   1
+               Affiliate License          Non-Transferable License         1       2       0            8                 14                   0
+                     Exclusivity          Non-Transferable License         2       0       0           11                 10                   0
+                Cap On Liability                Uncapped Liability         4       7       8           18                  9                   8
+                 Expiration Date                      Renewal Term         8       4       4            5                  5                   6
+                 Expiration Date       Termination For Convenience         8       5       2            3                  3                   5
+                     Non-Compete                       Exclusivity         5       4       5            9                  3                   5
+                   License Grant                       Non-Compete         0       3       0            0                  0                   4
+
+=== transformer: per-label validation precision, recall and F1 at Rule B, by F1 ===
+                             label  support  predicted  tp  fp  fn  precision  recall    f1
+           Third Party Beneficiary        8         15   0  15   8      0.000   0.000 0.000
+                 Non-Disparagement        9         29   0  29   9      0.000   0.000 0.000
+           No-Solicit Of Customers        2         16   0  16   2      0.000   0.000 0.000
+               Most Favored Nation        5         20   0  20   5      0.000   0.000 0.000
+                Liquidated Damages       31         98   6  92  25      0.061   0.194 0.093
+                Joint Ip Ownership       15         29   3  26  12      0.103   0.200 0.136
+ Competitive Restriction Exception       37        100  11  89  26      0.110   0.297 0.161
+                Volume Restriction       17          7   2   5  15      0.286   0.118 0.167
+         Post-Termination Services       79        112  18  94  61      0.161   0.228 0.188
+               Covenant Not To Sue       31         27   8  19  23      0.296   0.258 0.276
+                 Change Of Control       42        120  23  97  19      0.192   0.548 0.284
+                 Warranty Duration       28         15   7   8  21      0.467   0.250 0.326
+                 Affiliate License       42         27  12  15  30      0.444   0.286 0.348
+                       Exclusivity       88        109  37  72  51      0.339   0.420 0.376
+                    Rofr/Rofo/Rofn       70         53  26  27  44      0.491   0.371 0.423
+                Minimum Commitment       65         84  32  52  33      0.381   0.492 0.430
+  Irrevocable Or Perpetual License       50         75  31  44  19      0.413   0.620 0.496
+                Uncapped Liability       26         33  15  18  11      0.455   0.577 0.508
+                       Non-Compete       33         20  14   6  19      0.700   0.424 0.528
+       Termination For Convenience       54         38  27  11  27      0.711   0.500 0.587
+          Non-Transferable License       68         61  38  23  30      0.623   0.559 0.589
+            Revenue/Profit Sharing       81         54  42  12  39      0.778   0.519 0.622
+Notice Period To Terminate Renewal       22         16  12   4  10      0.750   0.545 0.632
+           Ip Ownership Assignment       27         23  16   7  11      0.696   0.593 0.640
+           No-Solicit Of Employees       17         16  11   5   6      0.688   0.647 0.667
+                     License Grant      177        132 108  24  69      0.818   0.610 0.699
+                      Renewal Term       34         30  24   6  10      0.800   0.706 0.750
+                      Audit Rights       82         86  65  21  17      0.756   0.793 0.774
+                  Cap On Liability      122        123  98  25  24      0.797   0.803 0.800
+                   Anti-Assignment      105        110  90  20  15      0.818   0.857 0.837
+                   Expiration Date       94         91  78  13  16      0.857   0.830 0.843
+                         Insurance       70         77  65  12   5      0.844   0.929 0.884
+                     Governing Law       90         94  88   6   2      0.936   0.978 0.957
+Failing labels (F1 below 0.30 or zero recall): ['Change Of Control', 'Competitive Restriction Exception', 'Covenant Not To Sue', 'Joint Ip Ownership', 'Liquidated Damages', 'Most Favored Nation', 'No-Solicit Of Customers', 'Non-Disparagement', 'Post-Termination Services', 'Third Party Beneficiary', 'Volume Restriction']
+Rule B thresholds: median 0.190; failing labels: Change Of Control 0.070, Competitive Restriction Exception 0.030, Covenant Not To Sue 0.050, Joint Ip Ownership 0.040, Liquidated Damages 0.020, Most Favored Nation 0.040, No-Solicit Of Customers 0.040, Non-Disparagement 0.040, Post-Termination Services 0.120, Third Party Beneficiary 0.040, Volume Restriction 0.090
+
+=== transformer-tuned: per-label validation precision, recall and F1 at Rule B, by F1 ===
+                             label  support  predicted  tp  fp  fn  precision  recall    f1
+           No-Solicit Of Customers        2          4   0   4   2      0.000   0.000 0.000
+ Competitive Restriction Exception       37         64  14  50  23      0.219   0.378 0.277
+                 Affiliate License       42         77  22  55  20      0.286   0.524 0.370
+           Third Party Beneficiary        8          2   2   0   6      1.000   0.250 0.400
+         Post-Termination Services       79         85  33  52  46      0.388   0.418 0.402
+                Volume Restriction       17         15   7   8  10      0.467   0.412 0.438
+                       Exclusivity       88         44  30  14  58      0.682   0.341 0.455
+                 Non-Disparagement        9          8   4   4   5      0.500   0.444 0.471
+                Liquidated Damages       31         36  16  20  15      0.444   0.516 0.478
+                Minimum Commitment       65         69  33  36  32      0.478   0.508 0.493
+                 Change Of Control       42         28  20   8  22      0.714   0.476 0.571
+               Most Favored Nation        5          2   2   0   3      1.000   0.400 0.571
+          Non-Transferable License       68         84  46  38  22      0.548   0.676 0.605
+                    Rofr/Rofo/Rofn       70         62  40  22  30      0.645   0.571 0.606
+            Revenue/Profit Sharing       81         85  53  32  28      0.624   0.654 0.639
+               Covenant Not To Sue       31         30  20  10  11      0.667   0.645 0.656
+       Termination For Convenience       54         42  32  10  22      0.762   0.593 0.667
+                       Non-Compete       33         26  20   6  13      0.769   0.606 0.678
+                Uncapped Liability       26         27  18   9   8      0.667   0.692 0.679
+                 Warranty Duration       28         35  22  13   6      0.629   0.786 0.698
+Notice Period To Terminate Renewal       22         18  14   4   8      0.778   0.636 0.700
+           Ip Ownership Assignment       27         29  20   9   7      0.690   0.741 0.714
+                     License Grant      177        149 118  31  59      0.792   0.667 0.724
+                      Audit Rights       82         81  63  18  19      0.778   0.768 0.773
+  Irrevocable Or Perpetual License       50         43  37   6  13      0.860   0.740 0.796
+           No-Solicit Of Employees       17         18  14   4   3      0.778   0.824 0.800
+                      Renewal Term       34         34  28   6   6      0.824   0.824 0.824
+                  Cap On Liability      122        113  97  16  25      0.858   0.795 0.826
+                   Expiration Date       94         80  72   8  22      0.900   0.766 0.828
+                   Anti-Assignment      105        100  86  14  19      0.860   0.819 0.839
+                Joint Ip Ownership       15         13  12   1   3      0.923   0.800 0.857
+                         Insurance       70         68  61   7   9      0.897   0.871 0.884
+                     Governing Law       90         91  88   3   2      0.967   0.978 0.972
+Failing labels (F1 below 0.30 or zero recall): ['Competitive Restriction Exception', 'No-Solicit Of Customers']
+Rule B thresholds: median 0.750; failing labels: Competitive Restriction Exception 0.280, No-Solicit Of Customers 0.720
+
+=== fireworks-deepseek: per-label validation precision, recall and F1 at Rule B, by F1 ===
+                             label  support  predicted  tp  fp  fn  precision  recall    f1
+                Volume Restriction       17         20   4  16  13      0.200   0.235 0.216
+         Post-Termination Services       79         71  20  51  59      0.282   0.253 0.267
+ Competitive Restriction Exception       37         49  14  35  23      0.286   0.378 0.326
+           Third Party Beneficiary        8         20   6  14   2      0.300   0.750 0.429
+           No-Solicit Of Customers        2          2   1   1   1      0.500   0.500 0.500
+                 Warranty Duration       28         35  16  19  12      0.457   0.571 0.508
+                Minimum Commitment       65         83  38  45  27      0.458   0.585 0.514
+                Uncapped Liability       26         31  15  16  11      0.484   0.577 0.526
+                 Change Of Control       42         44  23  21  19      0.523   0.548 0.535
+           Ip Ownership Assignment       27         41  19  22   8      0.463   0.704 0.559
+                       Exclusivity       88         69  44  25  44      0.638   0.500 0.561
+                 Non-Disparagement        9          5   4   1   5      0.800   0.444 0.571
+                    Rofr/Rofo/Rofn       70         49  36  13  34      0.735   0.514 0.605
+                Joint Ip Ownership       15          8   7   1   8      0.875   0.467 0.609
+                 Affiliate License       42         43  26  17  16      0.605   0.619 0.612
+               Covenant Not To Sue       31         23  17   6  14      0.739   0.548 0.630
+                       Non-Compete       33         49  27  22   6      0.551   0.818 0.659
+       Termination For Convenience       54         62  39  23  15      0.629   0.722 0.672
+                Liquidated Damages       31         37  23  14   8      0.622   0.742 0.676
+          Non-Transferable License       68         49  40   9  28      0.816   0.588 0.684
+            Revenue/Profit Sharing       81         82  56  26  25      0.683   0.691 0.687
+                     License Grant      177        158 116  42  61      0.734   0.655 0.693
+  Irrevocable Or Perpetual License       50         41  33   8  17      0.805   0.660 0.725
+                  Cap On Liability      122        100  85  15  37      0.850   0.697 0.766
+                      Audit Rights       82         90  66  24  16      0.733   0.805 0.767
+                   Expiration Date       94         98  78  20  16      0.796   0.830 0.812
+               Most Favored Nation        5          7   5   2   0      0.714   1.000 0.833
+                      Renewal Term       34         40  31   9   3      0.775   0.912 0.838
+                   Anti-Assignment      105         87  82   5  23      0.943   0.781 0.854
+Notice Period To Terminate Renewal       22         22  19   3   3      0.864   0.864 0.864
+                         Insurance       70         78  65  13   5      0.833   0.929 0.878
+                     Governing Law       90         92  87   5   3      0.946   0.967 0.956
+           No-Solicit Of Employees       17         18  17   1   0      0.944   1.000 0.971
+Failing labels (F1 below 0.30 or zero recall): ['Post-Termination Services', 'Volume Restriction']
+Rule B thresholds: median 0.500; failing labels: Post-Termination Services 0.660, Volume Restriction 0.300
+
+=== transformer: worked examples (seeded samples saved by src.evaluate, first 3 failing labels, one false negative and one false positive each) ===
+
+[Change Of Control | false_negative | 46_114 | p=0.029]
+true=['Change Of Control', 'License Grant', 'Post-Termination Services']
+predicted=['Exclusivity', 'License Grant']
+Section 3.2 Limited License to Use SpinCo House Marks. RemainCo shall have the right to use the SpinCo House Marks in connection with the operation of the RemainCo Business for a limited period of 270 days following the Distribution Date. After such 270-day period, RemainCo shall discontinue all use of the SpinCo House
+
+[Change Of Control | false_positive | 34_204 | p=0.087]
+true=[]
+predicted=['Change Of Control', 'Termination For Convenience']
+7.3 Termination by Antares. This Agreement may be terminated in its entirety by Antares upon Antares' prior written notice to AMAG:
+
+[Competitive Restriction Exception | false_negative | 151_235 | p=0.025]
+true=['Competitive Restriction Exception', 'Exclusivity']
+predicted=['Exclusivity']
+12.3 Manufacture and Supply. FG shall have the exclusive right and obligation to supply the Lead Compounds to Astellas and its Affiliates and Sublicensees for all development and commercial purposes, and Astellas and its Affiliates and Sublicensees shall purchase such Lead Compounds exclusively from FG. It is understoo
+
+[Competitive Restriction Exception | false_positive | 56_125 | p=0.042]
+true=['Expiration Date']
+predicted=['Change Of Control', 'Competitive Restriction Exception', 'Expiration Date', 'Liquidated Damages', 'Most Favored Nation', 'Non-Disparagement', 'Notice Period To Terminate Renewal', 'Renewal Term']
+11.1 Term. The term of this Agreement will commence on the Effective Date and continue for a period of three (3) years after the Effective Date (the "Initial Term"). Thereafter, this Agreement can be renewed by mutual written agreement of the parties for successive one (1) year periods (each, a "Renewal Term" and toget
+
+[Covenant Not To Sue | false_negative | 17_34 | p=0.029]
+true=['Covenant Not To Sue']
+predicted=[]
+(a) Diplomat agrees that it will not at any time during the term of this Agreement or thereafter attack (i) KI, Inc.'s title to, or rights in and to, KI's name or (ii) the validity of this license. KI, Inc. hereby indemnifies Diplomat and undertakes to hold it harmless against only those claims or suits (i) arising sol
+
+[Covenant Not To Sue | false_positive | 169_62 | p=0.051]
+true=['Rofr/Rofo/Rofn']
+predicted=['Covenant Not To Sue', 'Liquidated Damages', 'Post-Termination Services', 'Rofr/Rofo/Rofn']
+ARTICLE 2 ADDITIONAL INVESTMENTS BY HOC 2.1 HOC Option to Purchase Additional Shares. From and after the Closing Date and until 5:00 pm Denver time on the date which is eighty (80) days from the Closing Date (the "Option Expiration Date"), HOC shall have the option (the "Option"), at its sole discretion, to subscribe f
+
+=== transformer-tuned: worked examples (seeded samples saved by src.evaluate, first 3 failing labels, one false negative and one false positive each) ===
+
+[Competitive Restriction Exception | false_negative | 34_108 | p=0.128]
+true=['Competitive Restriction Exception', 'Exclusivity']
+predicted=[]
+(a) Starting on the Effective Date, Antares or its Subcontractor shall provide the Manufacturing Services in order to manufacture Devices, Products, sample Products and Trainers exclusively for AMAG for the Territory, all in accordance with the Specifications, Applicable Laws, Quality Agreement and this Agreement. For 
+
+[Competitive Restriction Exception | false_positive | 11_107 | p=0.619]
+true=[]
+predicted=['Competitive Restriction Exception', 'Non-Compete']
+10.11 After Distributor has received Airspan's Confidential Information and know-how, it will be impossible to segregate Airspan's knowledge and know- how from other knowledge acquired independently by Distributor. Accordingly, during the performance of this Agreement and for three (3) months after termination of servi
+
+[No-Solicit Of Customers | false_negative | 460_26 | p=0.456]
+true=['No-Solicit Of Customers', 'Non-Compete']
+predicted=['Competitive Restriction Exception']
+4.01 RESTRICTIONS. Affiliate shall not, without the express written consent of Network 1: i. Contact or otherwise deal directly with, VISA, MasterCard or the Member Bank; or ii. Make any representations with respect to Network 1, VISA, MasterCard or the Member Bank; or iii. Make contact with or contract with any vendor
+
+[No-Solicit Of Customers | false_positive | 53_114 | p=0.873]
+true=['Non-Compete']
+predicted=['Competitive Restriction Exception', 'No-Solicit Of Customers', 'No-Solicit Of Employees', 'Non-Compete']
+12 (c) in the Restricted Territory, compete with the business of the Company or any Group Company either on your own account or for any person, firm or company directly or indirectly in competition with the Restricted Business by soliciting or endeavouring to solicit or entice the business or custom of any Restricted C
+
+=== fireworks-deepseek: worked examples (seeded samples saved by src.evaluate, first 3 failing labels, one false negative and one false positive each) ===
+
+[Post-Termination Services | false_negative | 15_118 | p=0.000]
+true=['Post-Termination Services']
+predicted=[]
+22 (k) During the period ending on the fifth anniversary of the expiration of the fiscal year during which the closing of the transactions contemplated hereby occurs, the Company will furnish to the Agent (i) as soon as publicly available, a copy of each report or other document of the Company furnished generally to st
+
+[Post-Termination Services | false_positive | 34_215 | p=0.800]
+true=[]
+predicted=['Post-Termination Services']
+(d) [***]. (e) Except with respect to AMAG's right to sell off existing inventory as set forth in Section 7.6(d), the Parties acknowledge and agree that following any expiration or termination of this Agreement, all rights and licenses granted to AMAG under this Agreement or the Development and License Agreement shall 
+
+[Volume Restriction | false_negative | 17_29 | p=0.000]
+true=['Volume Restriction']
+predicted=[]
+(e) Videotapes. KI will participate in the production of up to one (1) product information/sales video per License Year during the period of this Agreement on behalf of Diplomat at a mutually acceptable time and place. The video production sessions shall be scheduled at KI's convenience upon not less than two (2) weeks
+
+[Volume Restriction | false_positive | 71_19 | p=0.600]
+true=[]
+predicted=['Volume Restriction']
+(h) Within the [***] of each calendar month during the Term, Heritage shall provide to Premier a [***] rolling production forecast which shall set forth Heritage's good faith estimated maximum monthly unit volume ("Maximum Volume") for each Facility during such [***] period. Modifications to the Maximum Volume shall be

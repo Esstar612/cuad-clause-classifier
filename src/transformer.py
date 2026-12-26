@@ -88,8 +88,8 @@ def encode(tok, texts) -> tuple[list[list[int]], int]:
     return ids, n_truncated
 
 
-def _batch(tok, ids, rows):
-    return tok.pad({"input_ids": [ids[i] for i in rows]}, return_tensors="pt").to(device())
+def _batch(tok, ids, rows, on: torch.device | None = None):
+    return tok.pad({"input_ids": [ids[i] for i in rows]}, return_tensors="pt").to(on or device())
 
 
 def encoder_parameters(model) -> int:
@@ -155,20 +155,22 @@ def train_model(model, tok, texts, Y: np.ndarray, epochs: int, lr: float | None 
 
 
 @torch.no_grad()
-def predict_proba(model, tok, texts, warm: bool = True) -> tuple[np.ndarray, int, float]:
+def predict_proba(model, tok, texts, warm: bool = True,
+                  on: torch.device | None = None) -> tuple[np.ndarray, int, float]:
     """Probabilities in input order (length-sorted batches). The timer includes tokenization,
     as the baseline's includes TF-IDF featurization. With warm, one untimed warm-up batch runs first."""
-    model.to(device()).eval()
+    on = on or device()
+    model.to(on).eval()
     if warm:
         model(**tok(list(texts)[:2], return_tensors="pt", padding=True, truncation=True,
-                    max_length=config.TRANSFORMER_MAX_TOKENS).to(device())).logits.cpu()  # waits for MPS
+                    max_length=config.TRANSFORMER_MAX_TOKENS).to(on)).logits.cpu()  # waits for MPS
     t0 = time.perf_counter()
     ids, n_truncated = encode(tok, texts)
     order = np.argsort([len(x) for x in ids], kind="stable")
     out = np.empty((len(ids), model.config.num_labels), dtype=np.float64)
     for start in range(0, len(ids), config.TRANSFORMER_INFER_BATCH):
         rows = order[start:start + config.TRANSFORMER_INFER_BATCH]
-        out[rows] = torch.sigmoid(model(**_batch(tok, ids, rows)).logits).cpu().double().numpy()
+        out[rows] = torch.sigmoid(model(**_batch(tok, ids, rows, on)).logits).cpu().double().numpy()
     return out, n_truncated, (time.perf_counter() - t0) * 1000 / max(len(ids), 1)
 
 
