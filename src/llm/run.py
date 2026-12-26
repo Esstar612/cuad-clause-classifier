@@ -505,7 +505,7 @@ def cmd_estimate(_args) -> None:
     table = pd.DataFrame(rows)
     print(table.to_string(index=False))
     totals = {k: round(float(table[f"{k}_usd"].sum()), 2) for k in config.STEP3_MODELS}
-    print(f"\nTotals: " + ", ".join(f"{k} ${v:.2f}" for k, v in totals.items())
+    print("\nTotals: " + ", ".join(f"{k} ${v:.2f}" for k, v in totals.items())
           + f"; combined ${sum(totals.values()):.2f}; cap ${config.LLM_BUDGET_USD:.2f}")
     print("Validation reuses cached iteration calls for the frozen version at the same batch size, "
           "so the full-validation figure is an overestimate.")

@@ -4,7 +4,6 @@ budget cap, the one-retry rule, and the held-out guard."""
 
 import json
 
-import numpy as np
 import pandas as pd
 import pytest
 
